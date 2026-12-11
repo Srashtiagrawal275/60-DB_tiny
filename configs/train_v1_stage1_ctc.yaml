@@ -1,0 +1,44 @@
+# V1 stage 1 (CTC only) on the full V1 training set (v1_train: 241,935 clips, 497.0 h; hi / en / hi-en).
+# Stage 2 (hybrid RNN-T + CTC) will start from this run's best.ckpt via init_from.
+#
+# Settings carried over from the pilot diagnosis (docs/STATUS_REPORT_2026-12-07.md, sections 3 and 7):
+#   * preset h_v1_4x (19.6 M params): 4x subsampling. The 8x variant collapsed.
+#   * peak LR 2.5e-4: 5e-4 made the 12 x 256 encoder collapse right after warmup (Test 3);
+#     2.5e-4 trained without collapse (Test 4, still improving at the 30 min cut-off).
+#   * effective batch 288 s = 144 s x 2 accumulation, clips <= 20 s (fits the 4 GB RTX 3050 with AMP).
+# Tokenizer: SentencePiece 2048, built by train.py from v1_train text only (the planned V1 tokenizer).
+#   Checked 2026-12-07 on 20k training clips with the probe model: ~5.8 encoder frames per token
+#   for hi and en, ~8.3 for hi-en at 4x, so CTC has ample room.
+# No MUSAN noise (owner decision 2026-12-07); speed perturbation + SpecAugment only.
+# The 5 extra IndicVoices files are NOT included: their download failed (network). Do not append to
+# v1_train while this run is training.
+model_family: hybrid
+out_dir: experiments/v1/stage1_ctc_spm2048_lr2p5e-4
+train: v1_train
+val: v1_val
+preset: h_v1_4x
+tokenizer_mode: spm
+vocab_size: 2048
+rnnt_weight: 0.0
+ctc_weight: 1.0
+lr: 0.00025
+weight_decay: 0.01
+epochs: 12
+schedule_epochs: 12        # ~6,200 updates per epoch -> ~74k updates total
+sortagrad: true
+batch_seconds: 144
+grad_accum: 2
+clip: 5.0
+warmup_updates: 3000
+speed_perturb: [0.9, 1.0, 1.1]
+spec_augment: {n_freq: 2, f_width: 27, n_time: 5, t_frac: 0.05}
+max_train_seconds: 20
+eval_every_updates: 3000
+min_updates: 20000
+patience: 5
+log_every: 100
+threads: 8
+use_cuda: true
+amp: true
+max_minutes: 720           # 12 h per session; rerun the same command to resume from last.ckpt
+seed: 1234

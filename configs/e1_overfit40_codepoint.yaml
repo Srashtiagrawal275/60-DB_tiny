@@ -1,0 +1,41 @@
+# E1 (approved 2026-12-07, NOT YET RUN): can the unchanged h_v1_4x model memorize 40 verified V1 clips?
+# Master prompt §8 overfit test. One update = one full pass over the 40 clips (2 micro-batches x accumulation 2).
+# Differences from Test 4: data (40 V1 clips instead of pilot_v2_train), no augmentation, CMVN from these 40 clips,
+# evaluation/diagnostic settings. Same: architecture, seed/initialization procedure, tokenizer ids (artifact copy),
+# lr, warmup, LR curve (24,600-update cosine), batch, clip, weight decay, AMP.
+# Pass: by update 4,000 macro training CER <= 0.20, each language <= 0.35, >= 35/40 distinct transcripts.
+# Fail: at update 4,000 macro CER > 0.50 or < 10 distinct transcripts -> stop and investigate; no E2.
+model_family: hybrid
+preset: h_v1_4x
+out_dir: experiments/diag/e1_overfit40_codepoint
+train: v1_e1_overfit40
+val: v1_e1_overfit40              # training CER on the same 40 clips (selects best.ckpt)
+extra_eval_sets: [v1_e1_heldout60] # held-out: 60 v1_val clips (20 per language), never trained on
+tokenizer_artifact: tokenizers/cp_test4_v1.json
+rnnt_weight: 0.0
+ctc_weight: 1.0
+lr: 0.00025
+weight_decay: 0.01
+warmup_updates: 1500
+epochs: 4000                      # = 4,000 optimizer updates
+schedule_epochs: 24600            # Test 4's LR curve
+sortagrad: true
+batch_seconds: 144
+grad_accum: 2
+clip: 5.0
+max_train_seconds: 20
+# augmentation disabled: no speed_perturb, no spec_augment. Dropout 0.1 unchanged (part of the model).
+eval_at_start: true
+eval_every_updates: 100
+save_eval_hyps: true
+log_every: 10
+grad_log_every: 10
+diag_set: v1_e1_overfit40
+diag_clips: 42                    # -> all 40 clips (13 hi, 13 en, 14 hi-en)
+diag_every: 100
+milestone_updates: [0, 500, 1000, 1500, 3000, 4000]
+patience: 1000000
+use_cuda: true
+amp: true
+threads: 8
+seed: 1234

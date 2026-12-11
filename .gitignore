@@ -1,0 +1,45 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Data and artifacts (never commit raw audio, private transcripts, or large models)
+data/raw/
+data/processed/
+*.wav
+*.raw
+*.mp3
+*.flac
+*.mp4
+artifacts/
+experiments/**/*.raw
+
+# Teacher outputs may contain client transcripts
+experiments/phase1_api_check/*.json
+experiments/phase1_api_check/*.jsonl
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+dataset/
+.venv310/
+.venv310gpu/
+
+# Code-only repository (2026-12-11): no datasets, audio, manifests, checkpoints, logs or exported samples
+data/
+dataset/
+experiments/
+exports/
+Dubey/
+.pytest_cache/
+*.pcm
+*.ckpt
+*.pt
+*.pth
+*.onnx
+*.zip
+*.parquet
+*.tar
+*.tar.gz
+*.jsonl

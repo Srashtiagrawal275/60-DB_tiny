@@ -1,0 +1,15 @@
+# Causal chunk-streaming Conformer + CTC (src/models/conformer_ctc.py). Separate from the
+# DS-CNN+GRU baseline (configs/model.yaml), which stays unchanged as the reference.
+# Streaming: 40 ms output frames; chunk 8 frames = 320 ms latency; left context 8 chunks = 2.56 s.
+features:
+  sample_rate: 16000
+  n_mels: 80
+  win_ms: 25
+  hop_ms: 10
+tokenizer:
+  mode: codepoint
+presets:
+  # ~ parameter counts are printed by the training script (run_meta.json)
+  c_xs: {d_model: 144, heads: 4, ff: 576,  layers: 6,  conv_kernel: 15, sub_channels: 144, chunk: 8, left_chunks: 8, dropout: 0.1}
+  c_s:  {d_model: 176, heads: 4, ff: 704,  layers: 10, conv_kernel: 15, sub_channels: 176, chunk: 8, left_chunks: 8, dropout: 0.1}
+  c_m:  {d_model: 224, heads: 4, ff: 896,  layers: 12, conv_kernel: 15, sub_channels: 224, chunk: 8, left_chunks: 8, dropout: 0.1}

@@ -1,0 +1,50 @@
+# E5 (PREPARED 2026-12-08, NOT RUN -- awaiting owner approval): the full-data check run with ONE changed
+# variable, the training-data ORDERING. Everything else is byte-for-byte configs/full_check_codepoint_pool293.yaml.
+# Question: does the collapse on the 293 h pool come from the ordering (long length-sorted SortaGrad pass +
+# language-blocked batches), not from the data or model?
+#   ordering (changed): sortagrad false + sampler bucket (shuffled 2,048-clip length buckets from update 0,
+#                       shuffled batch order, new seed per epoch; src/data/packed.py bucket_batches)
+#   instruments (read-only, verified bit-identical training): batch_stats, collapse_stop
+# LR schedule: unchanged on purpose (total updates still computed from the old sampler's batch count).
+# Decision rule (docs/E5_EXPERIMENT_PLAN.md): at update 3,000 on v1_val_clean: macro CER < 0.77 and falling,
+#   each language < 0.90, >= 50 % distinct, blank frames < 95 %, layer-12 time-variation >= 0.3, readable hyps.
+model_family: hybrid
+preset: h_v1_4x
+out_dir: experiments/diag/e5_bucket_shuffle_pool293
+train: v1_clean_pool
+val: v1_val
+extra_eval_sets: [v1_val_clean]
+tokenizer_artifact: tokenizers/cp_test4_v1.json
+rnnt_weight: 0.0
+ctc_weight: 1.0
+lr: 0.00025
+weight_decay: 0.01
+epochs: 40
+schedule_epochs: 40
+sortagrad: false
+batch_seconds: 144
+grad_accum: 2
+warmup_updates: 1500
+speed_perturb: [0.9, 1.0, 1.1]
+spec_augment: {n_freq: 2, f_width: 27, n_time: 5, t_frac: 0.05}
+max_train_seconds: 20
+eval_at_start: true
+eval_every_updates: 500
+save_eval_hyps: true
+patience: 100
+log_every: 50
+grad_log_every: 50
+diag_set: v1_val_clean
+diag_clips: 42
+diag_every: 250
+milestone_updates: [0, 1000, 2000, 3000, 4000]
+threads: 8
+use_cuda: true
+amp: true
+max_minutes: 70
+seed: 1234
+sampler: bucket
+bucket_clips: 2048
+batch_stats: true
+collapse_stop: {set: v1_val_clean, from_update: 2000, min_indicators: 2, consecutive: 2, distinct_pct_below: 5.0, blank_pct_above: 97.0, timevar_below: 0.25}
+stop_after_updates: 3000      # owner 2026-12-08: run to update 3,000 (or collapse stop / 70-min cap)

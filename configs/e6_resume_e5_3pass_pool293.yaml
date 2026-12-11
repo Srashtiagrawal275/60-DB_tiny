@@ -1,0 +1,54 @@
+# E6 (owner-approved 2026-12-08): RESUME of E5 (experiments/diag/e5_bucket_shuffle_pool293/last.ckpt, update 3,000,
+# copied unchanged into this folder) for ~3 more passes on the SAME 293 h pool with the SAME recipe.
+# Unchanged vs configs/e5_bucket_shuffle_pool293.yaml: data, model, tokenizer, optimizer, LR schedule (40-pass
+# cosine; resume continues at update 3,000), augmentation, bucket sampler (seed 1234 + epoch), validation, collapse stop.
+# Resume restores: model weights (incl. CMVN), AdamW state, AMP scaler, loop position (epoch 0, batch 6,000),
+# best/patience state, torch CPU RNG. NOT restored: the augmentation generator (speed-perturb / SpecAugment
+# draws) restarts from seed 1234 -> E6 is NOT bit-identical to an uninterrupted run.
+# Changed (run control / read-only logging only): out_dir, stop_after_updates 3000 -> 14500 (= +11,500 updates,
+# ~2.98 passes of 3,861), max_minutes 70 -> 162 (2.7 h), milestones, word_emergence logging, word_gate.
+# Passes: E6 pass k ends at update 3,000 + k x 3,861 -> judged at the first eval after it: 7,000 / 11,000 / 14,500.
+# Word gate (owner): at update 11,000 (end of pass 2) v1_val_clean macro CER < 0.6 AND >= 20 % of hypothesis words
+# with >= 4 characters occur in the validation references; otherwise stop and report.
+model_family: hybrid
+preset: h_v1_4x
+out_dir: experiments/diag/e6_resume_e5_3pass_pool293
+train: v1_clean_pool
+val: v1_val
+extra_eval_sets: [v1_val_clean]
+tokenizer_artifact: tokenizers/cp_test4_v1.json
+rnnt_weight: 0.0
+ctc_weight: 1.0
+lr: 0.00025
+weight_decay: 0.01
+epochs: 40
+schedule_epochs: 40
+sortagrad: false
+batch_seconds: 144
+grad_accum: 2
+warmup_updates: 1500
+speed_perturb: [0.9, 1.0, 1.1]
+spec_augment: {n_freq: 2, f_width: 27, n_time: 5, t_frac: 0.05}
+max_train_seconds: 20
+eval_at_start: true
+eval_every_updates: 500
+save_eval_hyps: true
+patience: 100
+log_every: 50
+grad_log_every: 50
+diag_set: v1_val_clean
+diag_clips: 42
+diag_every: 250
+milestone_updates: [5000, 7000, 9000, 11000, 13000, 14500]
+threads: 8
+use_cuda: true
+amp: true
+max_minutes: 162
+seed: 1234
+sampler: bucket
+bucket_clips: 2048
+batch_stats: true
+collapse_stop: {set: v1_val_clean, from_update: 2000, min_indicators: 2, consecutive: 2, distinct_pct_below: 5.0, blank_pct_above: 97.0, timevar_below: 0.25}
+stop_after_updates: 14500
+word_emergence: true
+word_gate: {at_update: 11000, set: v1_val_clean, max_cer: 0.6, min_real_4plus_pct: 20.0}

@@ -1,0 +1,46 @@
+# D6 (DRAFT - NOT APPROVED, DO NOT RUN). Owner rule 2026-12-09: no D6 training until the owner has inspected the final
+# ~460-clip manifest (data/d6/), the transcript audit (data/d6/ps_selected_audit.tsv) and this config.
+# Single controlled variable vs configs/rc_d4_lr1e-4.yaml: the training set. v1_d6_train = v1_e2_train_clean with half
+# of each NPTEL course's hours (1.83 h) replaced by the same hours of filtered People's Speech (scripts/d6_prepare.py).
+# Total/Hindi/Hinglish hours unchanged. Run control: out_dir. Everything else identical to D4.
+# v1_d6_train does not exist in packed/ until `scripts/d6_prepare.py --publish` (after review gate PASS + approval),
+# so this config cannot start by accident.
+# Evaluation (read-only, after training, D6 and D4 at the same updates): COMPLETE Svarah test set v1_test_svarah -
+# never trained on, never used for selection/early stopping. PASS at u3000: Svarah speech-frame Latin share >= 80 %
+# AND >= 80 % of hypotheses mostly Latin (D4: 4.1 % / 2.0 %). Secondary: Svarah own>other >= 60 %, reversal >= 0.2;
+# NPTEL English not worse than D4; Hindi / Hinglish listening unchanged within noise.
+model_family: hybrid
+preset: h_v1_4x
+out_dir: experiments/rootcause/d6_ps_english
+train: v1_d6_train
+val: v1_val
+extra_eval_sets: [v1_val_clean]
+tokenizer_artifact: tokenizers/cp_test4_v1.json
+rnnt_weight: 0.0
+ctc_weight: 1.0
+lr: 0.0001
+weight_decay: 0.01
+epochs: 25
+schedule_epochs: 200
+sortagrad: true
+batch_seconds: 144
+grad_accum: 2
+warmup_updates: 1500
+speed_perturb: [0.9, 1.0, 1.1]
+spec_augment: {n_freq: 2, f_width: 27, n_time: 5, t_frac: 0.05}
+max_train_seconds: 20
+eval_at_start: true
+eval_every_updates: 500
+save_eval_hyps: true
+patience: 100
+log_every: 50
+grad_log_every: 50
+diag_set: v1_val_clean
+diag_clips: 42
+diag_every: 250
+milestone_updates: [0, 500, 1000, 1500, 2000, 3000]
+threads: 8
+use_cuda: true
+amp: true
+max_minutes: 120            # safety cap only; the run is meant to end after 25 passes
+seed: 1234

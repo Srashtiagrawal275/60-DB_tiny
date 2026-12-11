@@ -1,0 +1,206 @@
+# Phase 2 data configuration. Raw downloads are never modified after download.
+data_root: "D:/STT-60db-data"      # raw/ lives here (outside the project, large)
+manifests_dir: data/manifests      # small JSONL manifests inside the project
+splits_dir: data/splits
+seed: 1234
+
+# REDUCED PILOT (owner decision 2026-12-02, network ~35 KB/s):
+#   * held-out sets: test ~2 h and validation ~1 h per language (Hinglish keeps the full official test);
+#   * 1 training file per language;
+#   * held-out files that are larger than needed are fetched as row-group SUBSETS
+#     (scripts/phase2_fetch_subset.py; provenance in <file>.SUBSET.json next to the file).
+#   More data is added later without changing the frozen test set.
+pilot:
+  test_hours: 2.0
+  val_hours: 1.0
+  en_test_max_hours_per_recording: 0.34   # per SHOW; English test files hold few long recordings
+  # v2 split (2026-12-03): English val/test use only shows absent from English training.
+  # v1 test checksum 6c688275... superseded before any evaluation on it.
+  subsets:                                 # file -> hours fetched (a little above target, for filters)
+    hi_shrutilipi:
+      hindi/train-00112-of-00196.parquet: 2.3       # test
+      hindi/train-00029-of-00196.parquet: 1.2       # validation
+      hindi/train-00001-of-00196.parquet: 1.1       # train (1 h, owner decision 2026-12-02 15:30)
+    en_peoples_speech:
+      clean/validation-00003-of-00005.parquet: 1.2  # validation
+      clean/test-00008-of-00009.parquet: 2.2        # TEST (seeded choice)
+  # Owner proposal 2026-12-02 15:45 (accepted for English only):
+  #   English: the already-downloaded official test file test-00001 (6.16 h, 9 recordings) is used
+  #   as TRAINING data; our English test set comes from a different file (test-00008).
+  #   Leakage control: English groups are SHOWS (series), not single recordings; any show present
+  #   in validation/test is removed from training. Bonus: all English text uses the same number
+  #   style (official train files spell numbers out, test files use digits).
+  #   Hindi: NOT done. Its test data is one radio-news shard (same newsreaders and repeated
+  #   headlines), so splitting it would leak speakers/text into the test set.
+  role_override:
+    en_peoples_speech:
+      clean/test-00001-of-00009.parquet: train
+  train_files:
+    hi_shrutilipi: ["hindi/train-00001-of-00196.parquet"]      # ~1 h subset
+    en_peoples_speech: ["clean/test-00001-of-00009.parquet"]   # official test file, used as train
+    hien_mucs: ["data/train-00000-of-00023.parquet"]
+
+sources:
+  en_peoples_speech:
+    language: en
+    repo_id: MLCommons/peoples_speech
+    revision: f10597c5d3d3a63f8b6827701297c3afdf178272
+    license: "CC-BY (clean config; per-source CC-BY 2.0-4.0)"
+    attribution: "MLCommons People's Speech (Galvez et al., 2021)"
+    # Pilot (slow network, owner decision 2026-12-01): ~488 MB / ~7.2 h per train shard.
+    # 3 train shards ~ 21 h; 1/5 validation shards ~ 6.6 h; 1/9 test shards ~ 6.6 h (before subsetting)
+    train: {pattern: "clean/train-*.parquet", sample_n: 3}
+    validation: {pattern: "clean/validation-*.parquet", sample_n: 1}
+    # Test pinned to ONE file so it never changes when more data is added (frozen 2026-12-01).
+    # 2026-12-02 (owner decisions): test-00001 is used as TRAINING data (pilot.role_override);
+    # the English test set comes from test-00008. Both files are listed so both get manifests.
+    test: {files: ["clean/test-00001-of-00009.parquet", "clean/test-00008-of-00009.parquet"]}
+    text_column: text
+    group_key: source_recording     # derived from clip id prefix; no speaker IDs exist
+
+  hien_mucs:
+    language: hi-en
+    repo_id: dianavdavidson/MUCS-Hinglish
+    revision: 3c66ee127a7b0e0a746d4df1002858567135edc1
+    license: CC-BY-4.0
+    attribution: "MUCS 2021 Hinglish (OpenSLR 104), Diwan et al., 2021"
+    # Pilot: 8 of 23 train shards (~410 MB each, ~31 h); official test in full (frozen)
+    train: {pattern: "data/train-*.parquet", sample_n: 8}
+    test: {pattern: "data/test-*.parquet"}
+    text_column: transcript
+    group_key: speaker_id
+
+  hi_shrutilipi:
+    language: hi
+    repo_id: ai4bharat/Shrutilipi           # gated; needs HF_TOKEN in .env
+    revision: f4beb2f2cfaeae5a8fc28808f85165fec1cb19b3
+    license: CC-BY-4.0
+    attribution: "AI4Bharat Shrutilipi (Bhogale et al., 2023)"
+    # Only a train split exists (196 shards, ~484 MB / ~7 h each) and no speaker IDs.
+    # Pilot: 5 seeded shards, shard-disjoint: 1 test, 1 validation, 3 train (~21 h).
+    partition: {pattern: "hindi/train-*.parquet", counts: {test: 1, validation: 1, train: 3}}
+    audio_column: audio_filepath
+    text_column: text
+    group_key: shard                        # no speaker IDs; shard used as split unit
+
+  # ---- V1 (545 h plan, owner decision 2026-12-04). Access accepted on HF account of the .env token. ----
+  # Test-only sets, downloaded in full and never used for training.
+  en_svarah:
+    language: en
+    repo_id: ai4bharat/Svarah               # gated
+    revision: ebbf7777fe771490696a3f7b007097606fa8c924
+    license: "see dataset card (no license field on HF); test use only"
+    attribution: "AI4Bharat Svarah (Javed et al., 2023)"
+    test: {pattern: "data/test-*.parquet"}   # 3 files, 1.09 GB, Indian-accented English
+    text_column: text
+    audio_column: audio_filepath
+  hi_lahaja:
+    language: hi
+    repo_id: ai4bharat/Lahaja               # gated
+    revision: d4ffd2ecbdd933e37c917ddcf620eef159ceb3a7
+    license: MIT
+    attribution: "AI4Bharat Lahaja (Javed et al., 2024)"
+    test: {pattern: "data/test-*.parquet"}   # 4 files, 1.42 GB, Hindi accents/dialects
+    text_column: text
+    audio_column: audio_filepath
+  # ---- V1 training sources (download started 2026-12-07). New keys, so the pilot sources and the
+  # frozen pilot split above stay unchanged. Files are seeded samples (seed above); hours are estimates
+  # from measured hours/GB. Leakage filtering (shows/speakers vs val/test) happens at split time.
+  hi_indicvoices:
+    language: hi
+    repo_id: ai4bharat/IndicVoices
+    revision: c96f9088f138cf89d419da7e8e643e1f05c00a87
+    license: "CC-BY-4.0 (see dataset card)"
+    attribution: "AI4Bharat IndicVoices (Javed et al., 2024)"
+    validation: {pattern: "hindi/valid-*.parquet"}             # 1 file, 0.52 GB
+    train: {pattern: "hindi/train-*.parquet", sample_n: 15}    # of 82; ~0.6 GB, ~10.8 h each -> ~160 h
+    text_column: text
+    audio_column: audio_filepath
+  hi_indicvoices_extra:
+    language: hi
+    repo_id: ai4bharat/IndicVoices
+    revision: c96f9088f138cf89d419da7e8e643e1f05c00a87
+    license: "CC-BY-4.0 (see dataset card)"
+    attribution: "AI4Bharat IndicVoices (Javed et al., 2024)"
+    # Added 2026-12-07 (owner): +5 train files (~44 h) to bring Hindi to ~250 h. Seeded pick (20261207)
+    # from the 67 files not in hi_indicvoices.
+    train: {files: ["hindi/train-00021-of-00082.parquet", "hindi/train-00026-of-00082.parquet",
+                    "hindi/train-00027-of-00082.parquet", "hindi/train-00050-of-00082.parquet",
+                    "hindi/train-00053-of-00082.parquet"]}
+    text_column: text
+    audio_column: audio_filepath
+  hi_kathbath:
+    language: hi
+    repo_id: ai4bharat/Kathbath
+    revision: 5b9e92849222026d9141acba4e8434fe816396bf
+    license: "see dataset card"
+    attribution: "AI4Bharat Kathbath (Javed et al., 2023)"
+    validation: {pattern: "hindi/valid-*.parquet"}             # 2 files, 0.58 GB (no hindi/test-* on HF)
+    train: {pattern: "hindi/train-*.parquet", sample_n: 15}    # of 32; ~0.5 GB, ~4 h each -> ~60 h
+    text_column: text
+    audio_column: audio_filepath
+  en_nptel:
+    language: en
+    repo_id: ai4bharat/NPTEL
+    revision: 9e488c74c2285cceaf5cd1e3605e56b1a8584783
+    license: "see dataset card"
+    attribution: "AI4Bharat NPTEL / BhasaAnuvaad"
+    train: {pattern: "En-Indic/train-*.parquet", sample_n: 10} # of 28, 1.64 GB each; measured 156 h/file raw, ~77 h at align>=0.85 + 1-20 s; first 2 fetched (--max-per-split 2)
+    text_column: text
+    audio_column: chunked_audio_filepath
+  en_peoples_speech_v1:
+    language: en
+    repo_id: MLCommons/peoples_speech
+    revision: f10597c5d3d3a63f8b6827701297c3afdf178272
+    license: "CC-BY (clean config; per-source CC-BY 2.0-4.0)"
+    attribution: "MLCommons People's Speech (Galvez et al., 2021)"
+    train: {pattern: "clean/train-*.parquet", sample_n: 14}    # of 804; ~0.49 GB, ~7.2 h each -> ~100 h
+    text_column: text
+    group_key: source_recording
+  hi_shrutilipi_v1:
+    language: hi
+    repo_id: ai4bharat/Shrutilipi
+    revision: f4beb2f2cfaeae5a8fc28808f85165fec1cb19b3
+    license: CC-BY-4.0
+    attribution: "AI4Bharat Shrutilipi (Bhogale et al., 2023)"
+    # Capped at ~35 h (5 shards x ~7 h). Seeded pick (seed 20261207) from the 196 shards, EXCLUDING the
+    # pilot held-out shards 00112 (test) and 00029 (validation). Radio news: same newsreaders across
+    # shards, so results on the pilot Hindi test set are not clean once these are trained on.
+    train: {files: ["hindi/train-00026-of-00196.parquet", "hindi/train-00037-of-00196.parquet",
+                    "hindi/train-00038-of-00196.parquet", "hindi/train-00040-of-00196.parquet",
+                    "hindi/train-00181-of-00196.parquet"]}
+    audio_column: audio_filepath
+    text_column: text
+  hi_shrutilipi_v2:
+    language: hi
+    repo_id: ai4bharat/Shrutilipi
+    revision: f4beb2f2cfaeae5a8fc28808f85165fec1cb19b3
+    license: CC-BY-4.0
+    attribution: "AI4Bharat Shrutilipi (Bhogale et al., 2023)"
+    # Added 2026-12-08 (owner: more Hindi before full training). 5 more shards (~35 h), seeded pick
+    # (seed 20261208) from the 196 shards EXCLUDING the 5 v1 shards and the pilot shards 00112 (test),
+    # 00029 (validation), 00001 (train). Same newsreader caveat as hi_shrutilipi_v1.
+    train: {files: ["hindi/train-00009-of-00196.parquet", "hindi/train-00048-of-00196.parquet",
+                    "hindi/train-00137-of-00196.parquet", "hindi/train-00144-of-00196.parquet",
+                    "hindi/train-00179-of-00196.parquet"]}
+    audio_column: audio_filepath
+    text_column: text
+  hien_mucs_v1:
+    language: hi-en
+    repo_id: dianavdavidson/MUCS-Hinglish
+    revision: 3c66ee127a7b0e0a746d4df1002858567135edc1
+    license: CC-BY-4.0
+    attribution: "MUCS 2021 Hinglish (OpenSLR 104), Diwan et al., 2021"
+    train: {pattern: "data/train-*.parquet"}                   # all 23, 9.44 GB, ~85-90 h
+    text_column: transcript
+    group_key: speaker_id
+  # Training sources (file counts chosen once hours-per-file are measured):
+  #   ai4bharat/IndicVoices  rev c96f9088f138cf89d419da7e8e643e1f05c00a87  hindi/train-* (82 files, 49.3 GB)
+  #   ai4bharat/Kathbath     rev 5b9e92849222026d9141acba4e8434fe816396bf  hindi/train-* (32 files, 16.0 GB)
+  #   ai4bharat/NPTEL        rev 9e488c74c2285cceaf5cd1e3605e56b1a8584783  En-Indic/train-* (28 files, 46 GB)
+
+excluded:
+  - {repo_id: agarwalayushi/hinglish, reason: "overlaps MUCS source; synthetic TTS; mixed licenses"}
+  - {repo_id: ketav/parakeet-hindi-asr, reason: "unverifiable Hindi provenance; mojibake text"}
+  - {repo_id: ylacombe/english_dialects, reason: "narrow read-speech British accents; CC-BY-SA"}
+  - {repo_id: Paytmlabs/S2R_Shrutilipi_hindi, reason: "license unknown; original used instead"}

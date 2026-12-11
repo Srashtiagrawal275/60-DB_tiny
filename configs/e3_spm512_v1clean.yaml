@@ -1,0 +1,46 @@
+# E3 (owner-approved 2026-12-08): E2 with ONE change -- the tokenizer.
+# Question: does the SentencePiece-512 tokenizer that the collapsed 497 h V1 run used
+# (experiments/v1/stage1_ctc_spm512_lr2p5e-4_wu1500) also collapse/stall on the 9.5 h clean subset where
+# codepoint (E2) did not collapse?
+# Tokenizer artifact tokenizers/spm512_v1.model = byte-identical copy of that run's tokenizer.model
+#   (sha256 541fe99fb2008b60c7d275ab48470edb4b7691a5e3935917134317aab3db2973; built from v1_train text).
+# Everything else identical to configs/e2_test4_settings_v1clean.yaml (data, val sets, model, seed, LR, schedule,
+# batch, augmentation, AMP, 25 passes, diagnostics). Note: the CTC output layer size changes with the vocab
+# (101 -> 512 ids), unavoidable with a tokenizer change.
+# Compare against E2 (docs/E2_REPORT.md): best v1_val_clean 0.767 @1,000; layer-12 time-variation 0.65.
+# Same pass/fail criteria as E2. No automatic next step.
+model_family: hybrid
+preset: h_v1_4x
+out_dir: experiments/diag/e3_spm512_v1clean
+train: v1_e2_train_clean
+val: v1_val
+extra_eval_sets: [v1_val_clean]
+tokenizer_artifact: tokenizers/spm512_v1.json
+rnnt_weight: 0.0
+ctc_weight: 1.0
+lr: 0.00025
+weight_decay: 0.01
+epochs: 25
+schedule_epochs: 200
+sortagrad: true
+batch_seconds: 144
+grad_accum: 2
+warmup_updates: 1500
+speed_perturb: [0.9, 1.0, 1.1]
+spec_augment: {n_freq: 2, f_width: 27, n_time: 5, t_frac: 0.05}
+max_train_seconds: 20
+eval_at_start: true
+eval_every_updates: 500
+save_eval_hyps: true
+patience: 100
+log_every: 50
+grad_log_every: 50
+diag_set: v1_val_clean
+diag_clips: 42
+diag_every: 250
+milestone_updates: [0, 500, 1000, 1500, 2000, 3000]
+threads: 8
+use_cuda: true
+amp: true
+max_minutes: 120            # safety cap only; the run is meant to end after 25 passes
+seed: 1234

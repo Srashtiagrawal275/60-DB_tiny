@@ -1,0 +1,27 @@
+# Phase 4 baseline run 1: small DS-CNN+GRU+CTC on the approved pilot split v2
+# (test checksum eacb191a...). Hindi + English + Hinglish together. CPU (no GPU torch yet).
+# Settings from the 2026-12-02 trials: single-character units, lr 1e-3, SortaGrad, long LR schedule.
+out_dir: experiments/phase4/run1_small
+train: pilot_v2_train
+val: pilot_v2_val
+preset: small
+tokenizer_mode: codepoint
+dropout: 0.1
+lr: 0.001
+weight_decay: 0.01
+epochs: 100
+schedule_epochs: 100
+sortagrad: true
+batch_seconds: 160
+grad_accum: 1
+clip: 5.0
+warmup_updates: 300
+spec_augment: false
+max_train_seconds: 20
+eval_every_updates: 500
+min_updates: 6000
+patience: 8
+log_every: 50
+threads: 8
+max_minutes: 600          # 10 h safety limit; resumable from last.ckpt
+seed: 1234

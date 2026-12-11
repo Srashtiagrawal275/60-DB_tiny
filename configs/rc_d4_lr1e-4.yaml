@@ -1,0 +1,46 @@
+# D4 (root-cause plan, owner-approved 2026-12-09): lower learning rate on E2's 9.5 h clean set.
+# Single controlled variable vs configs/e2_test4_settings_v1clean.yaml: lr 0.00025 -> 0.0001.
+# Run control only: out_dir. Everything else (data, val sets, model, tokenizer, optimizer type, warmup 1500,
+# schedule_epochs 200, epochs 25, batch, augmentation, AMP, clip, seed, milestones, eval cadence, 120 min cap) = E2.
+# Questions (answered independently by scripts/rc_d4_analyze.py, read-only, on D4 AND E2 checkpoints at the same updates):
+#  Q1 Does a lower LR prevent front-end collapse?  PASS at u3000: enc_input eff_rank >= 5 AND block01 retrieval >= 5 %
+#     (E2 u3000: 2.88 / 0.7 %).
+#  Q2 Does the trained model depend on speech acoustics rather than recording shortcuts? PASS at u3000 (v1_val_clean):
+#     own transcript beats another clip's transcript on >= 75 % of clips in every language AND time-reversing the
+#     audio raises the own-transcript CTC loss by >= 0.5 nats/token. Secondary: channel index (spread of Latin share
+#     across sources on non-speech frames) <= 20 points.
+model_family: hybrid
+preset: h_v1_4x
+out_dir: experiments/rootcause/d4_lr1e-4
+train: v1_e2_train_clean
+val: v1_val
+extra_eval_sets: [v1_val_clean]
+tokenizer_artifact: tokenizers/cp_test4_v1.json
+rnnt_weight: 0.0
+ctc_weight: 1.0
+lr: 0.0001
+weight_decay: 0.01
+epochs: 25
+schedule_epochs: 200
+sortagrad: true
+batch_seconds: 144
+grad_accum: 2
+warmup_updates: 1500
+speed_perturb: [0.9, 1.0, 1.1]
+spec_augment: {n_freq: 2, f_width: 27, n_time: 5, t_frac: 0.05}
+max_train_seconds: 20
+eval_at_start: true
+eval_every_updates: 500
+save_eval_hyps: true
+patience: 100
+log_every: 50
+grad_log_every: 50
+diag_set: v1_val_clean
+diag_clips: 42
+diag_every: 250
+milestone_updates: [0, 500, 1000, 1500, 2000, 3000]
+threads: 8
+use_cuda: true
+amp: true
+max_minutes: 120            # safety cap only; the run is meant to end after 25 passes
+seed: 1234

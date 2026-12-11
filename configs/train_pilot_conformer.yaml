@@ -1,0 +1,41 @@
+# Phase 4 comparison model: causal chunk-streaming Conformer + CTC, preset c_s
+# (~7.4 M params, ~28 MB fp32; owner requirement 2026-12-03: model >= 20 MB, accuracy first).
+# Same data, split, tokenizer mode and validation set as the baseline run
+# (configs/train_pilot_small.yaml -> experiments/phase4/run1_small), so validation CER/WER compare directly.
+# The baseline config and model are unchanged.
+#
+# Differences from the baseline run, and why:
+#   * GPU + mixed precision (RTX 3050): about 10x faster than the baseline's CPU run.
+#   * Augmentation: 9.5 h of training audio is small for a 7.4 M-parameter model, so without it
+#     the model memorises the training set. Speed perturbation (0.9/1.0/1.1) and SpecAugment
+#     (CMVN-mean fill) are standard for this. The baseline was trained without augmentation;
+#     this is documented in the comparison.
+#   * Longer warmup (attention models are less stable early in training).
+model_family: conformer
+out_dir: experiments/phase4/run2_conformer_c_s_lr5e-4
+train: pilot_v2_train
+val: pilot_v2_val
+preset: c_s
+tokenizer_mode: codepoint
+dropout: 0.1
+lr: 0.0005                 # 0.001 was unstable: loss spikes after update 2000, val CER back to 100% (run2_conformer_c_s_lr1e-3_unstable)
+weight_decay: 0.01
+epochs: 200
+schedule_epochs: 200
+sortagrad: true
+batch_seconds: 288          # 320 peaked at 3.9 of 4.0 GB VRAM in the smoke test
+grad_accum: 1
+clip: 5.0
+warmup_updates: 1500
+speed_perturb: [0.9, 1.0, 1.1]
+spec_augment: {n_freq: 2, f_width: 27, n_time: 5, t_frac: 0.05}
+max_train_seconds: 20
+eval_every_updates: 1000
+min_updates: 10000
+patience: 8
+log_every: 50
+threads: 8
+use_cuda: true
+amp: true
+max_minutes: 540          # 9 h safety limit; resumable from last.ckpt
+seed: 1234

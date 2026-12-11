@@ -1,0 +1,33 @@
+# V1 trilingual model (hi / en / hi-en): streaming Conformer encoder + hybrid RNN-T (main) + CTC (helper)
+# heads (src/models/hybrid_rnnt_ctc.py). Owner decision 2026-12-04.
+# 8x subsampling (3 causal stride-2 convs) -> 80 ms encoder frames.
+# Streaming: chunk 4 frames = 320 ms latency; left context 8 chunks = 2.56 s.
+# The DS-CNN+GRU baseline (configs/model.yaml) and Conformer-CTC (configs/model_conformer.yaml) are unchanged.
+features:
+  sample_rate: 16000
+  n_mels: 80
+  win_ms: 25
+  hop_ms: 10
+tokenizer:
+  mode: spm            # SentencePiece unigram, built from training text only
+  vocab_size: 2048     # all ids incl. blank (0) and <unk> (1)
+presets:
+  # h_v1: ~21.4 M params (encoder ~18.5 M, CTC head ~0.5 M, RNN-T head ~2.3 M) -> ~21-22 MB INT8 on the phone
+  h_v1:   {d_model: 256, heads: 4, ff: 1024, layers: 12, conv_kernel: 9, sub_channels: 256, sub_stages: 3,
+           chunk: 4, left_chunks: 8, dropout: 0.1, pred_dim: 320, pred_layers: 1, joint_dim: 320}
+  # h_tiny: pipeline smoke tests only
+  h_tiny: {d_model: 96, heads: 4, ff: 384, layers: 4, conv_kernel: 9, sub_channels: 96, sub_stages: 3,
+           chunk: 4, left_chunks: 8, dropout: 0.1, pred_dim: 128, pred_layers: 1, joint_dim: 128}
+  # h_v1_4x: same as h_v1 but 4x subsampling (40 ms frames; chunk 8 = 320 ms). Test 2026-12-04: at 8x,
+  # Hindi has only ~1.2 encoder frames per spm-512 token (too tight for CTC); 4x gives ~2.5.
+  h_v1_4x: {d_model: 256, heads: 4, ff: 1024, layers: 12, conv_kernel: 9, sub_channels: 256, sub_stages: 2,
+            chunk: 8, left_chunks: 8, dropout: 0.1, pred_dim: 320, pred_layers: 1, joint_dim: 320}
+  # h_v2_4x (2026-12-11, V2 fix plan): h_v1_4x + LayerNorm after each subsampling conv + float32 front-end
+  # under AMP. +512 params; same size on the phone. Old h_v1_4x checkpoints are unaffected.
+  h_v2_4x: {d_model: 256, heads: 4, ff: 1024, layers: 12, conv_kernel: 9, sub_channels: 256, sub_stages: 2,
+            chunk: 8, left_chunks: 8, dropout: 0.1, pred_dim: 320, pred_layers: 1, joint_dim: 320,
+            sub_norm_each: true, sub_fp32: true}
+  # h_cs_equiv: diagnostic only. Encoder dims of the working Conformer c_s (configs/model_conformer.yaml),
+  # 4x, codepoint-friendly. Separates "model size" from "hybrid code path" as the cause of the collapse.
+  h_cs_equiv: {d_model: 176, heads: 4, ff: 704, layers: 10, conv_kernel: 15, sub_channels: 176, sub_stages: 2,
+               chunk: 8, left_chunks: 8, dropout: 0.1, pred_dim: 320, pred_layers: 1, joint_dim: 320}

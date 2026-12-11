@@ -1,0 +1,42 @@
+# D8a (PROPOSAL - NOT APPROVED TO RUN). Owner 2026-12-10: D8a design approved; training needs a separate go-ahead.
+# Single controlled variable vs configs/rc_d6_cv_english.yaml: the TRAINING SET only.
+#   v1_d8a_train = v1_d6_cv_train with ~1.77 h of Hindi (Kathbath + Shrutilipi, ~46 % of every speaker/series group,
+#   seeded) replaced by 1.78 h of Common Voice Hindi (174 speakers), so the CV channel carries both languages.
+#   English and Hinglish items identical to D6; hours per language unchanged. docs/D8_PROPOSAL.md
+# Run control: out_dir. Everything else identical to D6 (= D4 except train): lr 1e-4, 120-min cap, seed, etc.
+# v1_d8a_train does not exist until scripts/d8a_prepare.py --publish (owner approval).
+model_family: hybrid
+preset: h_v1_4x
+out_dir: experiments/rootcause/d8a_cvhi
+train: v1_d8a_train
+val: v1_val
+extra_eval_sets: [v1_val_clean]
+tokenizer_artifact: tokenizers/cp_test4_v1.json
+rnnt_weight: 0.0
+ctc_weight: 1.0
+lr: 0.0001
+weight_decay: 0.01
+epochs: 25
+schedule_epochs: 200
+sortagrad: true
+batch_seconds: 144
+grad_accum: 2
+warmup_updates: 1500
+speed_perturb: [0.9, 1.0, 1.1]
+spec_augment: {n_freq: 2, f_width: 27, n_time: 5, t_frac: 0.05}
+max_train_seconds: 20
+eval_at_start: true
+eval_every_updates: 500
+save_eval_hyps: true
+patience: 100
+log_every: 50
+grad_log_every: 50
+diag_set: v1_val_clean
+diag_clips: 42
+diag_every: 250
+milestone_updates: [0, 500, 1000, 1500, 2000, 3000]
+threads: 8
+use_cuda: true
+amp: true
+max_minutes: 120            # safety cap only; the run is meant to end after 25 passes
+seed: 1234

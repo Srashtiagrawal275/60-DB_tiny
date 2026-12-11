@@ -1,0 +1,24 @@
+# Phase 3 gate 9: short trial run (NOT Phase 4). Hinglish only: the one complete training file,
+# speaker-disjoint validation (experiments/phase3_trial). Checks: no crash, no NaN, no memory
+# problems, loss falls, validation CER falls, resume works. Says little about final accuracy.
+out_dir: experiments/phase3_trial/run_small
+train: trial_train
+val: trial_val
+preset: small
+dropout: 0.1
+lr: 0.0015
+weight_decay: 0.01
+epochs: 40
+batch_seconds: 160        # padded audio seconds per batch (CPU)
+grad_accum: 1
+clip: 5.0
+warmup_updates: 150
+spec_augment: false
+max_train_seconds: 20
+eval_every_updates: 60
+patience: 6
+min_updates: 3000         # no early stopping during the initial CTC plateau
+log_every: 20
+threads: 6                # leave CPU for the background downloader
+max_minutes: 30
+seed: 1234

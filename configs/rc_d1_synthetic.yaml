@@ -1,0 +1,46 @@
+# D1 (root-cause plan 2026-12-08; owner-approved with Fix 1 + Fix 2; header line "max_minutes 30" below is superseded).
+# Hypothesis: the unchanged model + front-end + tokenizer + CTC + E2 training recipe can learn a GENERALIZING mapping
+# from spectral content to symbols (scripts/rc_d1_make_synth.py: 20 equal-energy two-tone symbols, noise, jitter).
+# Controlled variable vs configs/e2_test4_settings_v1clean.yaml: ONLY the data (train/val/diag sets) and run control
+# (out_dir, stop_after_updates 2000, max_minutes 30, no extra eval sets, milestones). Model, tokenizer, optimizer,
+# LR/warmup/schedule, batch, augmentation, AMP, clipping, seed: identical to E2.
+# Owner-approved revision 2026-12-08: Fix 1 (separate validation set seed 3; test set seed 2 only read afterwards by
+# scripts/rc_d1_analyze.py) and Fix 2 (max_minutes 30 -> 45). LR schedule deliberately unchanged: with the 2 h synthetic
+# set the cosine is ~96 % of peak at update 2,000 (E2: 99.9 %) - documented difference, not compensated.
+# PASS: test CER <= 0.10 at or before update 2,000. FAIL: test CER > 0.50 at update 2,000 (cannot learn simple
+# spectral distinctions -> look for a model/recipe defect on this cheap task). In between: learns, but slowly.
+model_family: hybrid
+preset: h_v1_4x
+out_dir: experiments/rootcause/d1_synthetic
+train: rc_d1_synth_train
+val: rc_d1_synth_val              # seed 3; the test set (seed 2) is never read by training
+tokenizer_artifact: tokenizers/cp_test4_v1.json
+rnnt_weight: 0.0
+ctc_weight: 1.0
+lr: 0.00025
+weight_decay: 0.01
+epochs: 1000
+schedule_epochs: 200
+sortagrad: true
+batch_seconds: 144
+grad_accum: 2
+warmup_updates: 1500
+speed_perturb: [0.9, 1.0, 1.1]
+spec_augment: {n_freq: 2, f_width: 27, n_time: 5, t_frac: 0.05}
+max_train_seconds: 20
+eval_at_start: true
+eval_every_updates: 250
+save_eval_hyps: true
+patience: 100
+log_every: 50
+grad_log_every: 50
+diag_set: rc_d1_synth_val
+diag_clips: 42
+diag_every: 250
+milestone_updates: [0, 500, 1000, 1500, 2000]
+threads: 8
+use_cuda: true
+amp: true
+max_minutes: 45                   # owner Fix 2 (safety cap only; stop is update 2,000)
+stop_after_updates: 2000
+seed: 1234

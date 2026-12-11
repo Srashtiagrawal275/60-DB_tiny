@@ -1,0 +1,62 @@
+# V2 GATE experiment (PREPARED 2026-12-11 - NOT APPROVED TO RUN; training needs a separate owner go-ahead).
+# Purpose: before any full training, show on a 40 h proportional sample of the final V2 pool that the fixed pipeline
+# makes the model LISTEN (language from the words, not the channel). Decision: scripts/v2_gate_eval.py (rules G1-G8,
+# pre-registered in that file) on ckpt_u004000.ckpt, with D8a u3000 as the baseline.
+# Differences from D8a (configs/rc_d8a_cvhi.yaml), all from docs/V2_FIX_PLAN.md:
+#   data     : v2_gate_train (40.0 h: hi 14.8 / hi-en 9.5 / en 15.7; 9 sources; rules R1-R6 in scripts/v2_build_mix.py)
+#   model    : h_v2_4x = h_v1_4x + LayerNorm after each subsampling conv + float32 front-end (+512 params)
+#   features : log-Mel + SpecAugment in float32 (features_fp32)
+#   channel  : channel_augment defaults (reverb 0.3, EQ 0.4, phone band 0.25, noise 0.5 at 5-25 dB, gain +-10 dB),
+#              same for every source and language
+#   LR       : 1e-4 peak (unchanged), warmup 1,000, cosine to 5 % at exactly update 4,000 (schedule_total_updates);
+#              largest step-to-step change 0.1 % of peak (verified, scripts/v2_pipeline_tests.py T3)
+#   optimizer: no weight decay on LayerNorm / biases / rel_bias (wd_exclude_norm_bias)
+#   sampler  : shuffled length buckets (E5 fix) instead of SortaGrad
+# Unchanged: tokenizer cp_test4_v1, CTC only, batch 144 s x 2, clip 5.0, AMP, speed perturb, SpecAugment sizes, seed.
+model_family: hybrid
+preset: h_v2_4x
+out_dir: experiments/v2/gate_run
+train: v2_gate_train
+val: v1_val
+extra_eval_sets: [v1_val_clean, v2_mon_nisp_en]
+tokenizer_artifact: tokenizers/cp_test4_v1.json
+rnnt_weight: 0.0
+ctc_weight: 1.0
+lr: 0.0001
+weight_decay: 0.01
+wd_exclude_norm_bias: true
+epochs: 100
+schedule_total_updates: 4000
+warmup_updates: 1000
+stop_after_updates: 4000
+sortagrad: false
+sampler: bucket
+bucket_clips: 2048
+batch_stats: true
+batch_seconds: 144
+grad_accum: 2
+clip: 5.0
+speed_perturb: [0.9, 1.0, 1.1]
+spec_augment: {n_freq: 2, f_width: 27, n_time: 5, t_frac: 0.05}
+channel_augment: {p_reverb: 0.3, rt60: [0.2, 0.8], p_eq: 0.4, eq_db: 6.0, eq_bands: [1, 3], p_phone: 0.25,
+                  phone_lo: [200.0, 400.0], phone_hi: [3000.0, 3800.0], p_mulaw: 0.5, p_noise: 0.5,
+                  snr_db: [5.0, 25.0], gain_db: 10.0}
+features_fp32: true
+max_train_seconds: 20
+eval_at_start: true
+eval_every_updates: 500
+save_eval_hyps: true
+word_emergence: true
+patience: 100
+log_every: 50
+grad_log_every: 50
+diag_set: v1_val_clean
+diag_clips: 42
+diag_every: 250
+collapse_stop: {set: v1_val_clean, from_update: 2000, min_indicators: 2, consecutive: 2, distinct_pct_below: 5.0, blank_pct_above: 97.0, timevar_below: 0.25}
+milestone_updates: [0, 1000, 2000, 3000, 4000]
+threads: 8
+use_cuda: true
+amp: true
+max_minutes: 150
+seed: 1234

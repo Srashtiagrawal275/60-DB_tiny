@@ -1,0 +1,45 @@
+# FULL-DATA CHECK RUN (owner-approved 2026-12-08). Throwaway: it only answers "does the E2 recipe (codepoint
+# tokenizer) learn, without collapse, on the full clean pool?" The real long run restarts later with extra Hindi.
+# Identical to configs/e2_test4_settings_v1clean.yaml except:
+#   * train: v1_clean_pool (index-only set, 154,615 clips, 293.4 h: hi 73.7 / en 132.1 / hi-en 87.7; built by
+#     scripts/full_make_pool.py; audio read in place from v1_train.pcm + v1_en_nptel_3h.pcm)
+#   * LR curve shaped for the planned full run (40 passes x ~3,690 updates); same peak 2.5e-4 and warmup 1,500,
+#     so the first ~4,000 updates follow almost the same LR as E2 (E2 lr @3,000 = 2.48e-4).
+#   * stops after ~70 min (~1 pass, ~4,000 updates); milestones adapted.
+# Stop/fail rule (owner-agreed): by ~update 3,000 v1_val_clean macro CER must be below E2's 0.77 and falling, with
+# varied outputs (>= 50 % distinct) and layer-12 time-variation >= 0.3; otherwise stop and report.
+model_family: hybrid
+preset: h_v1_4x
+out_dir: experiments/diag/full_check_codepoint_pool293
+train: v1_clean_pool
+val: v1_val
+extra_eval_sets: [v1_val_clean]
+tokenizer_artifact: tokenizers/cp_test4_v1.json
+rnnt_weight: 0.0
+ctc_weight: 1.0
+lr: 0.00025
+weight_decay: 0.01
+epochs: 40
+schedule_epochs: 40
+sortagrad: true
+batch_seconds: 144
+grad_accum: 2
+warmup_updates: 1500
+speed_perturb: [0.9, 1.0, 1.1]
+spec_augment: {n_freq: 2, f_width: 27, n_time: 5, t_frac: 0.05}
+max_train_seconds: 20
+eval_at_start: true
+eval_every_updates: 500
+save_eval_hyps: true
+patience: 100
+log_every: 50
+grad_log_every: 50
+diag_set: v1_val_clean
+diag_clips: 42
+diag_every: 250
+milestone_updates: [0, 1000, 2000, 3000, 4000]
+threads: 8
+use_cuda: true
+amp: true
+max_minutes: 70
+seed: 1234

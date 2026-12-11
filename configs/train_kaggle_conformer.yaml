@@ -1,0 +1,33 @@
+# Kaggle run: causal Conformer + CTC, preset c_s (~7.4 M params, ~28 MB fp32) on the EXTENDED training set
+# built by scripts/kaggle_extend_train.py (frozen pilot train + extra training shards).
+# Validation is the unchanged frozen pilot v2 set, so CER/WER compare directly with the laptop runs
+# (baseline experiments/phase4/run1_small and the conformer run2_*).
+# Used by kaggle/stt_conformer_kaggle.ipynb; the notebook sets max_minutes from the session time left.
+model_family: conformer
+out_dir: /kaggle/working/runs/conformer_c_s_kaggle_v1
+train: kaggle_train_v1
+val: pilot_v2_val
+preset: c_s
+tokenizer_mode: codepoint
+dropout: 0.1
+lr: 0.0005                 # 0.001 was unstable on the laptop (run2_conformer_c_s_lr1e-3_unstable)
+weight_decay: 0.01
+epochs: 40
+schedule_epochs: 40        # fixed, so the LR schedule is identical across resumed Kaggle sessions
+sortagrad: true
+batch_seconds: 720         # 16 GB GPU (T4 / P100); laptop used 288 on 4 GB
+grad_accum: 1
+clip: 5.0
+warmup_updates: 1500
+speed_perturb: [0.9, 1.0, 1.1]
+spec_augment: {n_freq: 2, f_width: 27, n_time: 5, t_frac: 0.05}
+max_train_seconds: 20
+eval_every_updates: 1000
+min_updates: 10000
+patience: 8
+log_every: 50
+threads: 4                 # Kaggle notebooks have 4 CPU cores
+use_cuda: true
+amp: true
+max_minutes: 600           # overwritten by the notebook (session time left minus a safety margin)
+seed: 1234
