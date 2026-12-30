@@ -116,6 +116,10 @@ Some documents link to result files that are not in this repository.
 
 ## Licences
 
-The Zipformer2 code is adapted from [icefall](https://github.com/k2-fsa/icefall) under Apache-2.0; see
-[LICENSE](src/models/zipformer2/LICENSE) and [PATCHES.md](src/models/zipformer2/PATCHES.md). TinyASR is GPL-3.0-or-later
-and its code and weights are not included. No licence has been chosen yet for the rest of this repository.
+This project is released under the [MIT License](LICENSE), except for third-party code, which keeps its own licence:
+
+- **Zipformer2 code**, adapted from [icefall](https://github.com/k2-fsa/icefall): Apache-2.0. This covers
+  `src/models/zipformer2/`, its copy in `hf_model2/space/`, and `third_party_reference/`. See
+  [LICENSE](src/models/zipformer2/LICENSE) and [PATCHES.md](src/models/zipformer2/PATCHES.md).
+- **ONNX Runtime Web files** in `hf_model2/`: see [ORT-LICENSE.txt](hf_model2/live/ORT-LICENSE.txt).
+- **TinyASR** is GPL-3.0-or-later. Its code and weights are not included here.
