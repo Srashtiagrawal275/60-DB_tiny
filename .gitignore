@@ -45,3 +45,6 @@ Dubey/
 *.jsonl
 
 /hf_access_test/
+
+# src/data/ is code, not a dataset (the data/ rule above hides it)
+!/src/data/
