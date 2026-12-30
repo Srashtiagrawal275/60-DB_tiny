@@ -1,0 +1,29 @@
+# V4 PILOT arm A (no augmentation). Owner 2026-12-16: pilot on v4_pilot_2k before the full run; Kaggle T4.
+# Identical to v4_pilot_aug.yaml except augmentation. Model / tokenizer / optimizer / LR / losses / seed as Model 2
+# (experiments/v3_zf2/m2_v3_r1_20261215/configs/m2_v3.yaml). Only change besides data: out_dir and eval sets.
+out_dir: runs/v4_pilot_noaug
+seed: 20261214
+train: v4_pilot_2k
+val: v1_val
+extra_eval_sets: [v3_eval_vaani, v3_eval_nisp]
+tokenizer_artifact: tokenizers/cp_test4_v1.json
+preset: zf2_c17
+batch_seconds: 72
+grad_accum: 4
+amp: true
+optimizer: scaled_adam
+base_lr: 0.045
+clipping_scale: 2.0
+lr_batches: 5000
+warmup_batches: 500
+rnnt_weight: 1.0
+ctc_weight: 0.3
+max_updates: 2000
+max_minutes: 600
+eval_every: 500
+keep_every: 500
+log_every: 50
+eval_decoders: [rnnt, ctc]
+max_train_seconds: 20
+threads: 2
+ref_duration: 57.6

@@ -1,0 +1,36 @@
+# ARCHITECTURE FIT TEST (prepared 2026-12-14; NOT APPROVED TO RUN - needs the owner go-ahead).
+# Pre-registered rules: docs/ARCHITECTURE_COMPARISON_PLAN.md section 3. Train AND evaluate on the same 664 clips
+# (arch_fit_v1, 60.6 min, scripts/arch_fit_subset.py), augmentation OFF, 3,000 updates x 72 s batches (~60 passes).
+# Arm A: the V3 Conformer (h_v2_4x, CTC only) with the V3 optimizer/LR recipe; only data, batch, schedule length
+# and augmentation differ from configs/v3_gate.yaml. Runs with the UNCHANGED src/training/train.py.
+model_family: hybrid
+preset: h_v2_4x
+out_dir: experiments/arch_redesign/fit_A_conformer
+train: arch_fit_v1
+val: arch_fit_v1
+tokenizer_artifact: tokenizers/cp_test4_v1.json
+rnnt_weight: 0.0
+ctc_weight: 1.0
+lr: 0.0001
+weight_decay: 0.01
+wd_exclude_norm_bias: true
+epochs: 100000
+schedule_total_updates: 3000
+warmup_updates: 300
+stop_after_updates: 3000
+batch_seconds: 72
+grad_accum: 1
+clip: 5.0
+features_fp32: true
+max_train_seconds: 20
+eval_at_start: false
+eval_every_updates: 500
+save_eval_hyps: true
+patience: 100
+log_every: 50
+milestone_updates: [3000]
+threads: 8
+use_cuda: true
+amp: true
+max_minutes: 120
+seed: 20261214

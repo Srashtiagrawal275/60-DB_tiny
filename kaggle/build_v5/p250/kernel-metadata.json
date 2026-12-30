@@ -1,0 +1,16 @@
+{
+  "id": "srashtiagrawal0810/stt60db-v5-pilot250",
+  "title": "stt60db-v5-pilot250",
+  "code_file": "pilot.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "srashtiagrawal0810/stt60db-v5-q2-inputs",
+    "srashtiagrawal0810/stt60db-hfkey"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}

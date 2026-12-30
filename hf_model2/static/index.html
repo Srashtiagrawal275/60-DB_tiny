@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>60db · Model 2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#122743;font:16px/1.55 system-ui,sans-serif}header{background:#102640;color:white;padding:18px 5%}nav,main{max-width:1030px;margin:auto}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}nav b{font-size:21px;letter-spacing:-.5px}nav span{color:#88ebd2;font-size:13px}main{padding:36px 20px}h1,h2,p{margin:0}h1{font-size:clamp(30px,4.6vw,48px);letter-spacing:-1.6px;line-height:1.2}h2{font-size:18px}p,small{color:#52677f}.tag{font-size:12px;letter-spacing:1.5px;font-weight:700;color:#117567;margin-bottom:10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:26px 0 15px}section,details{background:white;border:1px solid #d9e2ee;border-radius:18px;padding:22px;min-width:0}section{display:flex;flex-direction:column;gap:18px}button{font:600 15px system-ui;cursor:pointer;background:white;color:#183455;border:1px solid #ccdaea;padding:11px 15px;border-radius:10px}button:disabled{opacity:.55;cursor:default}button:hover:enabled{border-color:#174fe0}.primary{background:#1b51d2;color:white;border:0;min-height:48px}.row button{flex:1}.mic{background:#daf6ee;color:#075f50;border-color:#a9dfd2}.live{background:#ffebeb;color:#b11f33}button.small{font-size:13px;padding:7px 11px;flex:none}audio{width:100%;height:44px}textarea{width:100%;resize:vertical;min-height:164px;flex:1;border-radius:11px;background:#f6f8fc;border:1px solid #e3eaf4;padding:16px;font:19px/1.6 system-ui;color:inherit}#status{font-size:14px;color:#315a83;overflow-wrap:anywhere;min-height:23px}progress{width:100%;accent-color:#158474}details{margin-top:22px;padding:16px 20px;font-size:14px}summary{cursor:pointer;font-weight:650}details p{margin:10px 0}#fileName{font-size:14px;overflow-wrap:anywhere}.hint{font-size:14px}a{color:#2050aa}@media(max-width:730px){.grid{grid-template-columns:1fr}main{padding:24px 14px}section{padding:16px}}
+</style></head><body>
+<header><nav><b>60db &nbsp; / &nbsp; Model 2</b><span>● &nbsp; On-device transcription</span></nav></header>
+<main><div class="tag">V5 &nbsp; · &nbsp; SPEECH TO TEXT</div><h1>Live transcription</h1>
+<p style="margin-top:10px">Speak in Hindi, Indian English or Hinglish. Press Record to see words as you speak. Stop finishes the transcript.</p>
+<div class="grid">
+<section><div class="row"><h2>1 &nbsp; Your audio</h2><button class="small" id="clear">Clear</button></div>
+<div><select id="device" aria-label="Microphone" style="width:100%;padding:10px;border:1px solid #ccd7e5;border-radius:8px;background:white;font:inherit"><option value="">Default microphone</option></select><label style="display:block;margin-top:10px">Microphone processing
+<select id="mode" style="width:100%;padding:9px;border-radius:8px;font:inherit">
+<option value="raw">Raw (baseline)</option>
+<option value="default">Browser defaults</option>
+<option value="noise">Noise suppression only</option>
+<option value="gain">Automatic gain only</option>
+<option value="echo">Echo cancellation only</option>
+</select></label>
+<details><summary>Capture diagnostics</summary><small id="diagnostics" style="white-space:pre-line">Record a clip to inspect browser settings and timing.</small></details>
+<small id=activeInput style=display:block></small><progress id="level" aria-label="Microphone level" max="60" value="0"></progress><small id="signal">Microphone idle</small></div>
+<div class="row"><button class="mic" id="mic" disabled>● Record</button><button id="upload">Choose file</button><input hidden id="file" type="file" accept="audio/*"></div>
+<div id="fileName">Waiting for audio</div><audio controls id="audio"></audio>
+<button disabled id="go" class="primary">Transcribe</button></section>
+<section><div class="row"><h2>2 &nbsp; Live transcript</h2><button class="small" disabled id="copy">Copy text</button></div>
+<textarea readonly id="text" aria-label="Transcript" placeholder="Your transcript will appear here."></textarea>
+<div><div role="status" id="status">Ready for a recording</div><progress hidden id="progress" max="1"></progress></div></section>
+</div>
+<p class="hint"><b>Try saying</b> &nbsp; “आज मेरी meeting थोड़ा late शुरू होगी।”</p>
+<p class="hint">Audio stays in your browser. For an uploaded file, select Transcribe. Recordings can be up to 60 seconds.</p>
+<details><summary>Model 2 V5 &nbsp; · &nbsp; Benchmark and limitations</summary>
+<p>The original model reached <b>71.06% word accuracy</b> on 1,714 Vaani development clips. A separate test on 14 microphone clips measured 35.82%. Word accuracy equals 100% minus the word error rate.</p><p>This browser demo uses the same averaged weights. Browser audio conversion and final chunk padding may change results. Check names, numbers and mixed-language phrases before using the text.</p></details>
+</main><script src="app.js?v=8"></script></body></html>
+

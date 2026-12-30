@@ -1,0 +1,49 @@
+﻿<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>V5 listening review</title>
+<style>body{max-width:680px;margin:5vh auto;padding:18px;background:#f5f7f8;color:#182842;font:17px/1.5 system-ui}main{background:white;padding:24px;border-radius:18px}input,button,select,textarea{font:inherit;padding:9px;border:1px solid #bac5cf;border-radius:8px;box-sizing:border-box;margin:6px 0}button{color:white;background:#145e55;cursor:pointer}button:disabled{opacity:.5}audio,textarea{width:100%}label{display:block}small{color:#405671}</style>
+<h1>V5 listening review</h1><p>Use headphones. Work independently. Write exactly what you hear, including repetitions and incomplete words. Use [unclear] when needed. Keep recordings and responses private.</p>
+<label>Reviewer code <input id="who" autocomplete="off"></label><button id="begin">Start or resume</button>
+<main hidden id="card"><b id="progress"></b><div id="task"><audio controls id="player"></audio>
+<label>Speech as heard<textarea rows="3" id="heard"></textarea></label>
+<label>Ending <select id="edge"><option value="">Choose</option><option value="natural">Natural</option><option value="cut">Cut short</option><option value="unsure">Unsure</option></select></label>
+<button id="reveal">Lock transcription and reveal reference</button>
+<div hidden id="after"><p id="reference"></p>
+<label>Suitability <select id="decision"><option value="">Choose</option><option value="accept">Accept</option><option value="correct">Needs correction</option><option value="reject">Reject</option><option value="unsure">Second review</option></select></label>
+<label>Notes on script, noise or pronunciation<textarea id="notes"></textarea></label><button id="save">Save and continue</button></div></div>
+<button id="download">Export responses</button><p id="msg"></p></main>
+<small>Export a copy before closing. Browser storage can be cleared. Two reviewers should use different codes.</small>
+<script>
+const rows=ROWS_HERE,panel='KEY_HERE',el=id=>document.getElementById(id)
+let state,key,i,played=false
+function next(){
+ i=rows.findIndex(r=>!state.answers[r.id])
+ el('progress').textContent=Object.keys(state.answers).length+' of '+rows.length+' saved'
+ el('task').hidden=i<0
+ if(i<0){el('player').pause();return}
+ played=false;el('player').src=i+'.wav'
+ for(const k of ['heard','edge','decision','notes']){el(k).value='';el(k).disabled=false}
+ el('after').hidden=true;el('reference').textContent='';el('reveal').disabled=false
+}
+el('begin').onclick=()=>{
+ const reviewer=el('who').value.trim().toLowerCase()
+ if(!reviewer)return alert('Enter your reviewer code')
+ key=panel+':'+reviewer
+ state={panel,reviewer,answers:{}}
+ try{state=JSON.parse(localStorage.getItem(key))||state}catch(e){el('msg').textContent='Storage unavailable. Export your answers.'}
+ el('card').hidden=false;el('begin').disabled=el('who').disabled=true;next()
+}
+el('player').onended=()=>played=true
+el('reveal').onclick=()=>{
+ if(!played||!el('heard').value.trim()||!el('edge').value)return alert('Play the clip to the end, transcribe and rate the ending.')
+ el('heard').disabled=el('edge').disabled=el('reveal').disabled=true
+ el('reference').textContent=rows[i].language+' · '+rows[i].label;el('after').hidden=false
+}
+el('save').onclick=()=>{
+ if(!el('decision').value)return alert('Choose a decision')
+ state.answers[rows[i].id]={text:el('heard').value,edge:el('edge').value,decision:el('decision').value,notes:el('notes').value}
+ try{localStorage.setItem(key,JSON.stringify(state))}catch(e){el('msg').textContent='Storage unavailable. Export your answers.'}
+ next()
+}
+el('download').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));a.download='V5-'+state.reviewer+'.json';a.click()
+}
+</script>

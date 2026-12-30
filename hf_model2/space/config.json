@@ -1,0 +1,75 @@
+{
+  "preset": {
+    "downsampling_factor": [
+      1,
+      2,
+      4,
+      8,
+      4,
+      2
+    ],
+    "encoder_dim": [
+      192,
+      224,
+      224,
+      224,
+      224,
+      192
+    ],
+    "num_encoder_layers": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "feedforward_dim": [
+      448,
+      576,
+      640,
+      640,
+      576,
+      448
+    ],
+    "num_heads": [
+      4,
+      4,
+      4,
+      8,
+      4,
+      4
+    ],
+    "encoder_unmasked_dim": [
+      192,
+      192,
+      192,
+      192,
+      192,
+      192
+    ],
+    "query_head_dim": 32,
+    "pos_head_dim": 4,
+    "value_head_dim": 12,
+    "pos_dim": 48,
+    "cnn_module_kernel": [
+      31,
+      31,
+      15,
+      15,
+      15,
+      31
+    ],
+    "chunk_size": 16,
+    "left_context_frames": 128,
+    "decoder_dim": 256,
+    "joiner_dim": 256,
+    "context_size": 8,
+    "ctc_dropout": 0.1,
+    "causal": true,
+    "scheduled_dropout": true
+  },
+  "source_hash": "bc27db348983537212610d93a23f3cc564fec4efd14fc4b7b16ca8afc5818e7a",
+  "weights": "f3213e123c3137d7218cfa97fefc5cd5138e20c2fec759abd8a6156820dae836",
+  "tokenizer": "31b9e2af4b8429e2aaa4bc59a144ac6c1c9064f2bf6b87e936877372aab338c7"
+}

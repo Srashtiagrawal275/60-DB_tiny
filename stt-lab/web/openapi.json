@@ -1,0 +1,115 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "60db Speech Lab",
+    "version": "1.0.0",
+    "description": "Local TinyASR. See /docs for WebSocket protocol."
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON status or capabilities"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON status or capabilities"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON status or capabilities"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/languages": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "JSON status or capabilities"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/transcribe": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "16 kHz mono PCM16 WAV, up to 120 seconds"
+                  },
+                  "language_mode": {
+                    "type": "string",
+                    "enum": [
+                      "selected",
+                      "compare"
+                    ],
+                    "default": "selected"
+                  },
+                  "languages": {
+                    "type": "string",
+                    "enum": [
+                      "hi",
+                      "en",
+                      "ur",
+                      "mr","ru","uk","gu","bn","pa","si","or","as","ta","te","kn","ml",
+                      "hi,en"
+                    ],
+                    "default": "hi"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Transcription results by language"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "503": {
+            "description": "Busy or unavailable"
+          },
+          "504": {
+            "description": "Timeout"
+          }
+        }
+      }
+    }
+  }
+}

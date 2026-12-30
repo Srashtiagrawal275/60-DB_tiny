@@ -1,0 +1,92 @@
+﻿"""Hard limit: two qualification updates over 96 unique examples, no training loop."""
+from pathlib import Path
+import os,random,json,hashlib,sys,math
+import torch,torch.distributed as dist,numpy as np
+import src.training.v5_r1 as engine
+from src.training.v5_r1 import batch,losses,commit,save,restore,Tokenizer,TOKEN
+from src.training.train_arch import _sync_grads
+from src.audio.features import LogMel
+from src.data.packed import PackedAudio,feature_lengths
+
+def main():
+    world=int(os.getenv('WORLD_SIZE','1'));rank=int(os.getenv('LOCAL_RANK','0'))
+    assert world in (1,2)
+    torch.set_num_threads(2);torch.cuda.set_device(rank)
+    device=torch.device('cuda',rank)
+    if world==2:
+        assert torch.cuda.device_count()==2 and 'T4' in torch.cuda.get_device_name(rank)
+        dist.init_process_group('nccl')
+    def gather(a):
+        if world==1:return [a]
+        vals=[None]*world;dist.all_gather_object(vals,a);return vals
+    def flat(m):
+        return torch.cat([p.detach().flatten() for p in m.parameters()])
+    def digest(x):
+        return hashlib.sha256(x.detach().cpu().numpy().tobytes()).hexdigest()
+    root=Path(os.environ.get('QINPUT','.'))
+    if (root/'final_u036200.ckpt').exists():
+        engine.OLD=root/'final_u036200.ckpt';engine.INIT=root/'u036200_ctx8.ckpt'
+    ds=PackedAudio(root,'qual');tok=Tokenizer.load(TOKEN)
+    assert len(ds.items)==len({d['id'] for d in ds.items})==96
+    parts=engine.initialize(device);m,opt,sched,scaler,state=parts
+    f=LogMel().to(device)
+    if world==2:
+        for v in m.state_dict().values():dist.broadcast(v,0)
+    initial=flat(m)
+    assert len(set(gather(digest(initial))))==1
+    results=[];seen=[]
+    for j in range(2):
+        assert state['cursor']==j and state['update']==36200+j
+        torch.cuda.reset_peak_memory_stats()
+        m.train();m.set_batch_count(state['update']*5)
+        local=[]
+        for micro in range(rank,4,world):
+            k=4*j+micro;seed=36200+k
+            random.seed(seed);torch.manual_seed(seed);np.random.seed(seed)
+            ix=list(range(12*k,12*k+12))
+            wav,l,y,u,items=batch(ds,ix,tok)
+            x=f(wav.to(device))
+            with torch.autocast('cuda'):
+                loss,r,c,v=losses(m,x,feature_lengths(l).to(device),y.to(device),u.to(device))
+            assert torch.isfinite(loss)
+            scaler.scale(loss/4).backward()
+            local.append([micro,ix,int(l.sum()),loss.item(),int(v.sum())])
+        records=sorted(sum(gather(local),[]))
+        order=sum([a[1] for a in records],[])
+        assert order==list(range(j*48,(j+1)*48));seen+=order
+        seconds=sum(a[2] for a in records)/16000
+        if world==2:_sync_grads(m,dist)
+        scaler.unscale_(opt)
+        grad=torch.cat([p.grad.flatten() for p in m.parameters() if p.grad is not None])
+        assert torch.isfinite(grad).all() and len(set(gather(digest(grad))))==1
+        assert commit(opt,sched,scaler,state,seconds)
+        now=flat(m);lr=opt.param_groups[0]['lr']
+        assert torch.isfinite(now).all() and len(set(gather((digest(now),lr,scaler.get_scale()))))==1
+        info=dict(world=world,update=state['update'],seconds=seconds,clips=len(order),lr=lr,scale=scaler.get_scale(),
+                  mean_loss=sum(x[3] for x in records)/4,gradient_norm=grad.norm().item(),delta_norm=(now-initial).norm().item(),
+                  memory=gather([torch.cuda.max_memory_allocated()/2**20,torch.cuda.max_memory_reserved()/2**20]))
+        if not rank:
+            if world==1:
+                torch.save((now.cpu(),grad.cpu()),f'ref{j}.pt')
+            else:
+                a,b=torch.load(f'ref{j}.pt',map_location='cpu',weights_only=True)
+                ref=json.loads(Path('result1.json').read_text())[j]
+                assert lr==ref['lr'] and seconds==ref['seconds']
+                info.update(relative_update_error=float((now.cpu()-a).norm()/info['delta_norm']),
+                            relative_grad_error=float((grad.cpu()-b).norm()/b.norm()),
+                            loss_diff=abs(info['mean_loss']-ref['mean_loss']))
+            print(info,flush=True)
+        results.append(info)
+        if j==0:
+            p=Path(f'resume{world}-{rank}.ckpt')
+            save(p,parts)
+            # Destroy the in-memory state before reloading, including optimizer moments.
+            opt.state.clear();state.clear();sched.step_batch(0)
+            with torch.no_grad():m.decoder.conv.weight.zero_()
+            restore(p,parts)
+            assert torch.equal(flat(m),now) and len(opt.state)==83 and sched.batch==36200
+            p.unlink()
+    assert seen==list(range(96))
+    if not rank:Path(f'result{world}.json').write_text(json.dumps(results,indent=2))
+    if world==2:dist.destroy_process_group()
+if __name__=='__main__':main()

@@ -1,0 +1,5 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.8.0+cpu
+numpy>=1.26,<3
+soundfile>=0.13
+soxr>=0.5

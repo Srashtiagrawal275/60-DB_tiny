@@ -1,0 +1,12 @@
+﻿# Isolated single-GPU qualification only. No full-run destination.
+version: v5-r1
+manifest: data/manifests/model2_v5_train_manual_filtered.jsonl
+sha256: 0e69bbb1b1a33d3919899ecb3abf6ff0d673a2522b0c7b5bfc92d10b9255e520
+target: text_norm
+ctc_policy: feasible_only
+optimizer: migrate_scaled_adam
+schedule: continue_eden
+batch_seconds: 72
+grad_accum: 4
+seed: 36200
+max_successful_updates: 1

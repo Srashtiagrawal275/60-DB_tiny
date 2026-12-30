@@ -1,0 +1,31 @@
+# Compact causal Zipformer2 transducer + auxiliary CTC (architecture redesign, arm C).
+# Model code: src/models/zipformer2/asr_model.py (vendored icefall Zipformer2, Apache-2.0).
+# Parameter budget: docs/ARCHITECTURE_PARAMETER_BUDGET.md. New file; no existing config changed.
+features:
+  sample_rate: 16000
+  n_mels: 80          # same LogMel as every existing model (25 ms / 10 ms)
+presets:
+  # zf2_c17: 16.93M params at vocab 1024 (16.59M without the CTC head, which the phone does not need);
+  # 17.31M at vocab 1536; 16.02M at vocab 101 (codepoint).
+  # Streaming: chunk 16 frames @50 Hz = 320 ms, left context 128 frames @50 Hz = 2.56 s,
+  # plus 130 ms fixed feature look-ahead in Conv2dSubsampling. Output 25 Hz (40 ms frames).
+  zf2_c17:
+    downsampling_factor: [1, 2, 4, 8, 4, 2]
+    encoder_dim: [192, 224, 224, 224, 224, 192]
+    num_encoder_layers: [2, 2, 2, 2, 2, 2]
+    feedforward_dim: [448, 576, 640, 640, 576, 448]
+    num_heads: [4, 4, 4, 8, 4, 4]
+    encoder_unmasked_dim: [192, 192, 192, 192, 192, 192]
+    query_head_dim: 32
+    pos_head_dim: 4
+    value_head_dim: 12
+    pos_dim: 48
+    cnn_module_kernel: [31, 31, 15, 15, 15, 31]
+    chunk_size: 16
+    left_context_frames: 128
+    decoder_dim: 256
+    joiner_dim: 256
+    context_size: 2
+    ctc_dropout: 0.1
+    causal: true
+    scheduled_dropout: true

@@ -1,0 +1,30 @@
+﻿version: model2-v5-q2
+purpose: qualification_only
+full_training: false
+architecture: {preset: zf2_c17, context_size: 8, vocab: 101, blank: 0}
+weights: {file: experiments/v5/init/u036200_ctx8.ckpt, sha256: 6cc41297297801ce9b9dd7b70caddfd75a38ce2c6414a12e48784a8cdef56614}
+continuation: {file: final_u036200.ckpt, sha256: 5c1d8891b078051c5846a227260419831729efb50cb81c63487736b0f4907c5e, completed: 36200, hours: 2721.675997708346}
+tokenizer: {file: tokenizers/cp_test4_v1.json, sha256: 31b9e2af4b8429e2aaa4bc59a144ac6c1c9064f2bf6b87e936877372aab338c7}
+manifest: {file: data/manifests/model2_v5_train_manual_filtered.jsonl, clips: 181520, sha256: 0e69bbb1b1a33d3919899ecb3abf6ff0d673a2522b0c7b5bfc92d10b9255e520}
+target: text_norm
+normalization: {policy: tn-v2-proposal, implementation: scripts/m2_cleanup_proposal.py, sha256: ff97c50ec880375fe6142c410bb002f7043a951a1be62af96bf6d63746478cbe}
+evaluation: {strict: original, secondary: normalized_references_only, predictions: verbatim, splits: [v1_val, v1_cv27_india_dev]}
+loss: {rnnt: 1.0, ctc: 0.3, infeasible: rnnt_only, infeasible_count: 135}
+optimizer: {name: ScaledAdam, step: 36186, clipping_scale: 2.0, betas: [0.9, 0.98], migration: A, new_delta: zero, new_variance: trained_pair_mean, rms: recomputed}
+scheduler: {name: Eden, batch_saved: 36199, first_batch: 36200, base_lr: 0.045, lr_batches: 7500, lr_epochs: 3.5, lr_epoch_hours: 464, warmup_batches: 500, starting_lr: 0.014508826589878907}
+amp: {enabled: true, dtype: float16, scale: 65536, growth_tracker: 565, growth_interval: 2000, growth_factor: 2, backoff_factor: 0.5, on_overflow: abort_qualification}
+seed: 36200
+sampling: {method: shuffle_each_language_then_interleave_hi_hien_en, per_language: 32, duration_range_s: [5.5, 6.0], replacement: false, index_sha256: 8547d3dc10a10b9199180cca29badefc912b01705a938343e1b4ae7422ae7f84}
+batch: {gpu: T4, world_size: 2, global_microbatches: 4, accumulation_per_rank: 2, single_gpu_accumulation: 4, clips_per_microbatch: 12, clips_per_update: 48, padded_seconds_limit_per_microbatch: 72, reduction: sum_after_loss_divided_by_four}
+qualification: {max_updates_per_arm: 2, save_and_restore_after: 1, compare_every: 1, validation_frequency: disabled_for_device_equivalence, microbatch_seed: seed_plus_global_microbatch}
+future_run_proposal: {enabled: false, sampling: duration_buckets_without_replacement, save_every_updates: 250, evaluate_every_updates: 2500, retain_every_updates: 2500}
+
+qualification_checks:
+  exact_rank_gradient_and_weight_hashes: true
+  exact_audio_and_lr_across_world_sizes: true
+  max_absolute_loss_difference: 0.005
+  max_relative_gradient_l2_difference: 0.05
+  max_relative_cumulative_update_l2_difference: 0.01
+  require_finite: true
+  require_resume: true
+  full_epoch_dry_run: {seed: 36200, microbatches: 16731, remainder: 3, remainder_policy: carry_across_epochs_without_padding, plan_sha256: cf175398339da4279792e109485921e49d1916af189f43bd63198de975a86b0b}

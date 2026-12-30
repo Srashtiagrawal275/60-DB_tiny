@@ -1,0 +1,89 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speech Lab · 60db</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f4;color:#152b2a;font:15px/1.5 system-ui,sans-serif}
+header{border-bottom:1px solid #dce4df;background:white}nav,main{width:min(1020px,92%);margin:auto}nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{height:76px}strong{font-size:24px;letter-spacing:-1px}strong svg{vertical-align:middle;margin-right:9px}
+button,select,a{border:1px solid #d6dfdc;background:white;color:inherit;border-radius:10px;padding:11px 17px;font:600 14px system-ui;cursor:pointer;text-decoration:none}
+button:hover,a:hover{filter:brightness(.94)}button:disabled{opacity:.52;cursor:default}main{padding:44px 0}small,footer{color:#617572;font-size:13px}
+h1{font-size:clamp(29px,4vw,42px);letter-spacing:-1.8px;line-height:1.2;margin:6px 0 12px}
+label,.tag{font-size:11px;letter-spacing:1.6px;font-weight:700;text-transform:uppercase;display:block;margin-bottom:7px;color:#43706b}select{min-width:218px}
+section{background:#102d2c;color:#edfcf6;padding:26px 30px;border-radius:20px;margin:24px 0;box-shadow:0 8px 20px #0829230c}
+#clock{font:24px monospace}#status{overflow-wrap:anywhere;color:#b0f2d9}canvas{width:100%;height:132px;display:block;margin:8px 0 16px}
+#rec{background:#90f1c7;color:#082d27;border:none}#rec.live{background:#ffc1b3}#upload{background:#214441;border:1px solid #456662}section small{color:#bbd1cd}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px}
+article{background:white;border:1px solid #dae4df;border-radius:18px;padding:22px;min-height:210px}article button{font-size:13px;padding:7px 13px}
+p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:19px;line-height:1.7}p:empty:after{content:attr(data-empty);color:#859492;font-size:16px}footer{margin-top:18px}#health{color:#247356;margin-left:auto}#note{margin-top:9px}
+@media(max-width:550px){main{padding:24px 0}section{padding:18px}#health{font-size:12px}nav a{padding:9px}button{padding:11px}canvas{height:92px}}
+</style>
+<header><nav><strong><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#102d2c"/><path d="M7 16v5m5-11v16m6-21v26m6-19v12m5-8v5" stroke="#90f1c7" stroke-width="2.7" stroke-linecap="round"/></svg>60db</strong><span id="health">Checking…</span><a href="/docs">API docs ↗</a></nav></header>
+<main><div class="row"><div><span class="tag">TinyASR / Local CPU</span><h1>Speech playground</h1><small>Speak live or upload an audio file to transcribe it on this computer.</small></div>
+<div><label for="lang">Recognition language</label><select id="lang"><option value="hi">Hindi · हिन्दी</option><option value="en">English</option><option value="hi,en">Compare Hindi + English</option><option value="mr">Marathi · मराठी</option><option value="ur">Urdu · اردو</option><option value="as">Assamese</option><option value="bn">Bengali</option><option value="gu">Gujarati</option><option value="kn">Kannada</option><option value="ml">Malayalam</option><option value="or">Odia</option><option value="pa">Punjabi</option><option value="ru">Russian</option><option value="si">Sinhala</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="uk">Ukrainian</option></select></div></div>
+<section><div class="row"><span role="status" id="status">Ready to record</span><span id="clock">00:00</span></div><canvas width="1200" height="160"></canvas>
+<div class="row"><div class="row"><button id="rec">● Start recording</button><button id="upload">↑ Upload audio</button><input type="file" accept="audio/*" hidden></div><small>16 kHz · Mono · 2 min max</small></div></section>
+<div id="cards"></div><footer><span id="note"></span><button id="reset">Clear</button></footer></main>
+<script>
+const $=s=>document.querySelector(s),lang=$('#lang'),rec=$('#rec'),up=$('#upload'),file=$('input'),statusEl=$('#status'),ctx=$('canvas').getContext('2d');
+const names={"hi": "Hindi", "mr": "Marathi", "ur": "Urdu", "en": "English", "ru": "Russian", "uk": "Ukrainian", "gu": "Gujarati", "bn": "Bengali", "pa": "Punjabi", "si": "Sinhala", "or": "Odia", "as": "Assamese", "ta": "Tamil", "te": "Telugu", "kn": "Kannada", "ml": "Malayalam"};
+let levels=Array(150).fill(0),stop;
+function draw(){ctx.clearRect(0,0,1200,160);levels.forEach((v,i)=>{let h=4+Math.min(150,v*440);ctx.fillStyle=v?'#91f5ce':'#598680';ctx.fillRect(i*8,80-h/2,4,h)})}
+function time(s){$('#clock').textContent=[Math.floor(s/60),Math.floor(s%60)].map(v=>String(v).padStart(2,'0')).join(':')}
+function reset(){
+ time(0);levels.fill(0);draw();statusEl.textContent='Ready to record';$('#cards').replaceChildren();
+ $('#note').textContent=lang.value.includes(',')?'Two independent transcripts. No automatic language switching.':'Audio stays local. No recording is saved by this service.';
+ for(let l of lang.value.split(',')){
+ let a=document.createElement('article');a.id=l;
+ a.innerHTML='<div class="row"><b>'+names[l]+' transcript</b><small>'+({"hi": "hi-mr-ur", "mr": "hi-mr-ur", "ur": "hi-mr-ur", "en": "en-ru-uk", "ru": "en-ru-uk", "uk": "en-ru-uk", "gu": "gu-bn-pa-si-or-as", "bn": "gu-bn-pa-si-or-as", "pa": "gu-bn-pa-si-or-as", "si": "gu-bn-pa-si-or-as", "or": "gu-bn-pa-si-or-as", "as": "gu-bn-pa-si-or-as", "ta": "ta-te-kn-ml", "te": "ta-te-kn-ml", "kn": "ta-te-kn-ml", "ml": "ta-te-kn-ml"}[l])+'</small><button>Copy</button></div><p dir="auto" data-empty="Your transcript will appear here."></p>';
+ let btn=a.querySelector('button');btn.onclick=async()=>{try{await navigator.clipboard.writeText(a.querySelector('p').textContent);btn.textContent='Copied'}catch{btn.textContent='Copy failed'}setTimeout(()=>btn.textContent='Copy',1500)};
+ $('#cards').append(a)
+ }}
+lang.onchange=$('#reset').onclick=reset;reset();
+fetch('/readyz').then(r=>$('#health').textContent=r.ok?'● Local assets ready':'Assets missing').catch(()=>$('#health').textContent='Offline');
+function busy(b){lang.disabled=up.disabled=rec.disabled=$('#reset').disabled=b;if(b)reset();else{rec.className='';rec.textContent='● Start recording';stop=null}}
+function result(v){let p=$('#'+v.language+' p');p.textContent=v.text;
+if(!v.is_final && v.text)statusEl.textContent='Live transcript ? '+names[v.language];p.dataset.empty=v.is_final?'No speech detected.':'Listening…'}
+function pcm(data){return Int16Array.from(data,x=>Math.min(32767,Math.max(-32768,x*32768)))}
+function mode(){return lang.value.includes(',')?'compare':'selected'}
+up.onclick=()=>file.click();
+file.onchange=async()=>{
+ const f=file.files[0];if(!f)return;file.value='';busy(true);statusEl.textContent='Reading audio…';
+ try{
+ if(f.size>50000000)throw Error('Choose a file under 50 MB.');
+ let audio=await new OfflineAudioContext(1,1,16000).decodeAudioData(await f.arrayBuffer());
+ if(audio.duration>120)throw Error('Choose audio up to 120 seconds.');
+ let a=new Float32Array(audio.length);
+ for(let c=0;c<audio.numberOfChannels;c++){let ch=audio.getChannelData(c);for(let i=0;i<a.length;i++)a[i]+=ch[i]/audio.numberOfChannels}
+ levels=levels.map((_,i)=>{let peak=0;for(let j=Math.floor(i*a.length/150);j<(i+1)*a.length/150;j++)peak=Math.max(peak,Math.abs(a[j]));return peak});draw();time(audio.duration);
+ let h=new DataView(new ArrayBuffer(44)),n=a.length*2;
+ for(let [i,s] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])for(let j=0;j<s.length;j++)h.setUint8(i+j,s.charCodeAt(j));
+ for(let [i,v] of [[4,n+36],[16,16],[24,16000],[28,32000],[40,n]])h.setUint32(i,v,true);
+ for(let [i,v] of [[20,1],[22,1],[32,2],[34,16]])h.setUint16(i,v,true);
+ let d=new FormData();d.append('file',new Blob([h,pcm(a)]),'audio.wav');d.append('languages',lang.value);d.append('language_mode',mode());
+ statusEl.textContent='Transcribing '+f.name;let r=await fetch('/v1/transcribe',{method:'POST',body:d}),v=await r.json();if(!r.ok)throw Error(v.error);
+ v.results.forEach(result);statusEl.textContent='Complete · '+v.elapsed_ms+' ms processing'
+ }catch(e){statusEl.textContent=e.message}finally{busy(false)}
+};
+rec.onclick=async()=>{
+ if(stop)return stop();busy(true);statusEl.textContent='Connecting microphone…';
+ let ac,mic,ws,node,samples=0,ended=false;
+ function release(){if(node)node.disconnect();mic?.getTracks().forEach(t=>t.stop());if(ac&&ac.state!=='closed')ac.close()}
+ function finish(msg){if(ended)return;ended=true;release();ws?.close();busy(false);statusEl.textContent=msg}
+ try{
+ ac=new AudioContext({sampleRate:16000});await ac.resume();mic=await navigator.mediaDevices.getUserMedia({audio:true});ws=new WebSocket('ws://'+location.host+'/v1/stream');
+ ws.onclose=()=>finish('Stream disconnected');ws.onerror=()=>finish('Connection failed');
+ ws.onmessage=e=>{try{let v=JSON.parse(e.data);
+ if(v.type==='connected'){statusEl.textContent='Loading TinyASR…';ws.send(JSON.stringify({type:'start',languages:lang.value.split(','),language_mode:mode(),config:{encoding:'linear',sample_rate:16000}}))}
+ if(v.type==='error')finish(v.message);
+ if(v.type==='transcription')result(v);
+ if(v.type==='session_stopped')finish('Complete · Live transcription');
+ if(v.type==='session_started'){
+ statusEl.textContent='Listening · '+v.workers[0].chunk_ms+' ms chunks';rec.disabled=false;rec.textContent='■ Stop recording';rec.className='live';
+ stop=()=>{stop=null;rec.disabled=true;release();statusEl.textContent='Finishing…';ws.send(JSON.stringify({type:'stop'}))};
+ node=ac.createScriptProcessor(1024,1,1);ac.createMediaStreamSource(mic).connect(node);node.connect(ac.destination);
+ node.onaudioprocess=e=>{if(!stop||ended||ws.readyState!==1)return;
+ let a=e.inputBuffer.getChannelData(0).subarray(0,1920000-samples);samples+=a.length;time(samples/16000);
+ levels.shift();levels.push(Math.max(...a.map(Math.abs)));draw();ws.send(pcm(a));if(samples>=1920000)stop()}
+ }}catch(err){finish(err.message)}}
+ }catch(e){finish(e.message)}
+};
+</script></html>

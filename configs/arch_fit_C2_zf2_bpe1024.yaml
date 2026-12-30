@@ -1,0 +1,29 @@
+# ARCHITECTURE FIT TEST (prepared 2026-12-14; NOT APPROVED TO RUN - needs the owner go-ahead).
+# Pre-registered rules: docs/ARCHITECTURE_COMPARISON_PLAN.md section 3. Train AND evaluate on the same 664 clips
+# (arch_fit_v1, 60.6 min, scripts/arch_fit_subset.py), augmentation OFF, 3,000 updates x 72 s batches (~60 passes).
+# Arm C2_zf2_bpe1024: compact causal Zipformer2 transducer + aux CTC (configs/model_zipformer2.yaml zf2_c17), SentencePiece BPE 1024 (tokenizer study winner); the ONLY difference from arm C1.
+# icefall recipe: ScaledAdam (base lr 0.045, clipping_scale 2) + Eden, RNN-T weight 1.0 + CTC 0.3.
+# Runs with src/training/train_arch.py. Primary decoder: greedy RNN-T.
+out_dir: experiments/arch_redesign/fit_C2_zf2_bpe1024
+seed: 20261214
+train: arch_fit_v1
+val: __train__
+tokenizer_artifact: tokenizers/spm_bpe1024_v3_v1.json
+preset: zf2_c17
+batch_seconds: 72
+grad_accum: 1
+amp: true
+optimizer: scaled_adam
+base_lr: 0.045
+clipping_scale: 2.0
+lr_batches: 5000
+warmup_batches: 500
+rnnt_weight: 1.0
+ctc_weight: 0.3
+max_updates: 3000
+max_minutes: 120
+eval_every: 500
+log_every: 50
+eval_decoders: [rnnt, ctc]
+max_train_seconds: 20
+threads: 8

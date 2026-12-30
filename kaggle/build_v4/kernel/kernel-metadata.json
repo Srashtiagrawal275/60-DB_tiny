@@ -1,0 +1,16 @@
+{
+ "id": "srashtiagrawal0810/stt60db-v4-pilot",
+ "title": "stt60db-v4-pilot",
+ "code_file": "v4_kernel.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_internet": true,
+ "dataset_sources": [
+  "srashtiagrawal0810/stt60db-code",
+  "srashtiagrawal0810/stt60db-hfkey"
+ ],
+ "competition_sources": [],
+ "kernel_sources": []
+}

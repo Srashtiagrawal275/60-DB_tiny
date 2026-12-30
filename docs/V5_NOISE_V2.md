@@ -1,0 +1,17 @@
+﻿# Targeted noise V2 · private training candidate
+
+The [validation report](../reports/phase1/noise_v2.json) covers 7,200 ordered clean-pilot IDs, 6,480 untouched waveforms, 720 noise mixtures and all 1,800 loader batches. The 720 mixtures cover 1.046 h out of 12.411 h. The original weights, clean data, evaluation audio and Noise V1 are unchanged. No model has trained on this pack.
+
+For each language in each 50-update stage, 80 of 800 clips are mixed. Twenty mixed examples have at least 3.5 reference words per second. Each block includes 20 crowds or chatter, 16 road vehicles, 12 household, eight office, eight transit or footsteps, eight instrumental music, four wind and four synthetic noise examples. Each block includes four at 5 dB, 16 at 10 dB, 24 at 15 dB, 24 at 20 dB and 12 at 25 dB. The 5 dB condition excludes the crowd category. Shorter utterances were favored for scarce crowd sources. Categories use file-level annotations and can contain other events. Instrumental music, footsteps and wind are proxies for only part of the intended conditions. TV, marketplace, phone hardware and handling noise are not separately validated.
+
+## Sources and transformations
+
+Fonseca, Favory, Pons, Font and Serra, FSD50K, an open dataset of human-labeled sound events, IEEE/ACM TASLP 30 (2022), 829–852. [Original dataset](https://zenodo.org/records/4060432) · [Pinned Opus mirror](https://huggingface.co/datasets/yanei/fsd50k/tree/3a3a4376162411c62b77f2702e61e675d1f8b69c) · [Attribution license](https://creativecommons.org/licenses/by/4.0/). Only development rows assigned to train and marked [CC0](https://creativecommons.org/publicdomain/zero/1.0/) were used. library.json records IDs, uploaders, labels and license metadata. These permissions concern backgrounds. Keep all mixed speech and previews private.
+
+Source recordings were decoded, downmixed, low-pass filtered, resampled to 16 kHz and level normalized. The pack uses 684 disjoint windows from 552 recordings and 36 generated white or colored noise windows. DEMAND remained evaluation-only. Full-clip RMS including pauses defines added SNR. Speech and background share a peak-limiting gain before rounding to signed 16-bit PCM. Maximum measured added-SNR error was under 0.002 dB. No automatic gain changes in the training loop. Unlike V1, crowd voices are deliberate. The 32 windows sourced from Speech-tagged recordings appear first in the [local review](../hf_access_test/noise_v2/preview/index.html). Check for a competing talker masking the target before training. Review all high-risk cases, including fast speech and 5 dB. No human approval is implied.
+
+## Reuse
+
+The private archive contains pilot.pcm, pilot.jsonl, mixes.json, library.json, noise_v2.json and this note. The local background PCM and download cache remain separate. Verify training file hashes against noise_v2.json. Use a separate private Kaggle input and output namespace. The clean runner still pins clean hashes, so the V2 job needs its own configuration. Match the clean initialization at update 36,200, order and budget. Compare with clean step 50 and the averaged benchmark. Keep checkpoint and optimizer state every ten updates. Check clean and noisy per-language WER/CER, final words, blank-background output, speed and real phones before scaling. Do not merge these clips into the clean split.
+
+Build sequence in scripts is v5_v2_fetch.py 100, v5_v2_library.py, v5_v2_mix.py, v5_v2_verify.py with the GPU virtual environment for loader validation, and v5_v2_preview.py. Training runs only on Kaggle.

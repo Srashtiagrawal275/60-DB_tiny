@@ -1,0 +1,12 @@
+node_modules/
+browser-results.json
+space/model.pt
+static/*.onnx
+static/*.wasm
+__pycache__/
+# Local encoder comparisons and export logs
+/previous_encoder.onnx
+/candidate.onnx
+/short.onnx
+/export_tail.log
+/short.log

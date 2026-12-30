@@ -1,0 +1,17 @@
+{
+ "id": "srashtiagrawal0810/stt60db-v5-vaani-prep",
+ "title": "stt60db-v5-vaani-prep",
+ "code_file": "prep.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_tpu": false,
+ "enable_internet": true,
+ "dataset_sources": [
+  "srashtiagrawal0810/stt60db-code",
+  "srashtiagrawal0810/stt60db-hfkey"
+ ],
+ "competition_sources": [],
+ "kernel_sources": []
+}

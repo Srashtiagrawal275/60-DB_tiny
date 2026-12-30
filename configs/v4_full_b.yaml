@@ -1,0 +1,42 @@
+# PLAN B (prepared 2026-12-17, NOT started): used only if the v4_full run fails the u7500 Vaani check.
+# Vaani x6 + NISP Hindi x3 (Vaani 45 % of a 549 h pass), base_lr 0.025 (was 0.045: gentler move away from
+# Model 2), 5 passes = 36,250 new updates (4,000 -> 40,250). Warm start from Model 2 u4000 again.
+# V4 FULL training run (owner 2026-12-16). Kaggle GPU T4 x2, 2-GPU data parallel (torchrun --nproc_per_node 2;
+# each update = 4 micro-batches of 72 s = 288 s, 2 per GPU; same update as 1 GPU).
+# DATA (docs/V4_DATA_DECISION.md): v4_full_w4 = v4_full (337.7 h unique, 13 sources) with Vaani listed 4x and NISP
+# Hindi 2x = 463.9 h per pass; Vaani 35.5 % of a pass (pilot: 30 %, Model 2: 70 %). No augmentation (the augmented
+# pilot learned far slower and was killed out of memory at update 800).
+# WARM START from Model 2 u4000 (init_from): weights, CMVN, optimizer moments; this config's LR schedule (Eden,
+# lr_batches 7500, lr_epochs 3.5, one LR epoch = one 464 h pass), counters continue at update 4000 / 291.7 h.
+# max_updates 36,200 in total = 32,200 new updates = 5 passes (owner 2026-12-17: 5 epochs). Each Kaggle session stops itself before 12 h
+# (the notebook sets STT_MAX_MINUTES from the session clock), backs up to HF, the next session resumes.
+out_dir: runs/v4_full_b
+seed: 20261216
+train: v4_full_w6
+init_from: init/m2_u4000.ckpt   # used only when the run has no last.ckpt yet
+val: v1_val
+extra_eval_sets: [v3_eval_vaani, v3_eval_nisp]
+tokenizer_artifact: tokenizers/cp_test4_v1.json
+preset: zf2_c17
+batch_seconds: 72
+grad_accum: 4
+amp: true
+optimizer: scaled_adam
+base_lr: 0.025
+clipping_scale: 2.0
+lr_batches: 7500
+lr_epochs: 3.5
+lr_epoch_hours: 549
+warmup_batches: 500
+rnnt_weight: 1.0
+ctc_weight: 0.3
+max_updates: 40250
+max_minutes: 590
+eval_every: 2500
+keep_every: 2500          # keep a checkpoint at every evaluation (owner: save all checkpoints)
+save_every: 250          # last.ckpt every 250 updates (~6-8 min): a killed session loses at most that
+log_every: 50
+eval_decoders: [rnnt, ctc]
+max_train_seconds: 20
+threads: 2
+ref_duration: 57.6

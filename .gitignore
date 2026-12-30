@@ -43,3 +43,5 @@ Dubey/
 *.tar
 *.tar.gz
 *.jsonl
+
+/hf_access_test/

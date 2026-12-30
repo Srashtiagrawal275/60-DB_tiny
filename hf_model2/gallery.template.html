@@ -1,0 +1,41 @@
+﻿<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>60db · Model 2 listening demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#122945;font:16px/1.55 system-ui,sans-serif}header{background:#102641;color:white}nav,main{max-width:980px;margin:auto;padding:20px}nav,.row,.tabs{display:flex;gap:10px;align-items:center;flex-wrap:wrap}nav,.row{justify-content:space-between}nav b{font-size:20px}nav small{color:#81e7ce}main{padding-top:30px}h1,h2,p{margin:0}h1{letter-spacing:-1px;font-size:clamp(28px,4vw,40px)}h2{font-size:18px}p,small{color:#526781}.tabs{margin:22px 0 14px}button,a{background:white;color:#173656;padding:10px 15px;font:600 14px system-ui;border-radius:10px;border:1px solid #cddaea;text-decoration:none;cursor:pointer}button[aria-pressed=true],.primary{background:#154fbd;color:white;border-color:#154fbd}button:hover,a:hover{outline:2px solid #739dea}.grid{display:grid;grid-template-columns:220px 1fr;gap:16px}section,aside{border:1px solid #dbe5f2;background:white;border-radius:18px;padding:20px;min-width:0}aside{display:flex;flex-direction:column;gap:12px}aside button{text-align:left;display:flex;justify-content:space-between;gap:6px}aside span{font-weight:400}canvas{width:100%;height:76px;display:block;margin:16px 0 4px}audio{width:100%}.controls{margin-top:15px}.answer{background:#eef4fd;border-radius:12px;margin-top:16px;padding:14px}.answer p{font-size:19px;color:#163154}.answer b{color:#3159a1;font-size:13px}#match{margin-top:10px;font-size:14px;font-weight:600}.foot{margin:18px 0;font-size:14px}summary{cursor:pointer;font-weight:600}details p{margin-top:8px;font-size:14px}@media(max-width:680px){.grid{grid-template-columns:1fr}aside{flex-direction:row;flex-wrap:wrap;padding:12px;gap:6px}aside h2{width:100%}aside button{padding:8px;flex:1;flex-wrap:wrap}main{padding:14px}.tabs button{padding:9px 12px}section{padding:14px}}
+</style>
+<header><nav><b>60db &nbsp; / &nbsp; Model 2 V5</b><small>● &nbsp; Static sample demo</small></nav></header>
+<main><h1>Listen and compare</h1><p>Choose a clip, play the audio, then reveal the saved Model 2 transcript. No live inference runs here.</p>
+<div class="tabs" id="tabs"></div><div class="grid"><aside id="list"></aside>
+<section><div class="row"><h2 id="name"></h2><small id="duration"></small></div>
+<canvas id="wave" width="1100" height="150" aria-hidden="true"></canvas>
+<audio id="player" controls preload="auto"></audio>
+<div class="row controls"><button class="primary" id="reveal">Show transcript</button><a id="save" download>Download WAV ↓</a><button id="next">Next clip →</button></div>
+<div id="answer" hidden aria-live="polite"><div class="answer"><b>MODEL 2 OUTPUT</b><p id="hyp"></p></div><div class="answer"><b>DATASET REFERENCE</b><p id="ref"></p></div><div id="match"></div></div></section></div>
+<p class="foot">9 selected Vaani development clips · 16 kHz mono WAV · Examples include correct matches and recognition errors. Download any clip to test it in the local app.</p>
+<details><summary>About these results</summary><p>Model 2 V5 averages updates 36,200 and 36,450. All nine saved predictions were reproduced with the original PyTorch model. They are selected examples, not a performance estimate.</p><p>The full 1,714-clip Vaani development set measured 71.06% word accuracy. A separate 14-clip microphone test measured 35.82%. Word accuracy equals 100% minus word error rate.</p></details></main>
+<script>
+const rows=__DATA__,langs=['English','Hindi','Hinglish'],$=id=>document.getElementById(id);
+let selected=0, peaks=[];
+function paint(){
+ const c=$('wave').getContext('2d');c.clearRect(0,0,1100,150);
+ peaks.forEach((h,i)=>{c.fillStyle=i/110<$('player').currentTime/rows[selected].seconds?'#119b82':'#4674c8';c.fillRect(i*10,75-h,6,2*h)})
+}
+function button(label,active,click){
+ const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',active);b.onclick=click;return b
+}
+function choose(i){
+ selected=i;const r=rows[i];$('player').pause();$('answer').hidden=true;$('reveal').textContent='Show transcript';
+ $('tabs').replaceChildren(...langs.map((l,j)=>button(l,l===r.language,()=>choose(j*3))));
+ $('list').innerHTML='<h2>Samples</h2>';
+ rows.forEach((v,j)=>{if(v.language!==r.language)return;let b=button('Clip 0'+(j%3+1),i===j,()=>choose(j));let s=document.createElement('span');s.textContent=v.seconds.toFixed(2)+' s';b.append(s);$('list').append(b)});
+ $('name').textContent=r.language+' · Clip 0'+(i%3+1);$('duration').textContent=(i+1)+' of 9';
+ $('save').download=r.file;$('player').src=$('save').href='data:audio/wav;base64,'+r.wav;
+ $('hyp').textContent=r.output;$('ref').textContent=r.reference;
+ $('match').textContent=r.output===r.reference?'Exact match':'The transcript differs from the reference.';
+ const bytes=Uint8Array.from(atob(r.wav),x=>x.charCodeAt(0)),pcm=new Int16Array(bytes.buffer,44);
+ peaks=Array.from({length:110},(_,n)=>{let peak=0;for(let j=Math.floor(n*pcm.length/110);j<(n+1)*pcm.length/110;j++)peak=Math.max(peak,Math.abs(pcm[j]));return peak});
+ const max=Math.max(1,...peaks);peaks=peaks.map(x=>Math.max(2,70*Math.sqrt(x/max)));paint();
+}
+$('player').ontimeupdate=paint;$('next').onclick=()=>choose((selected+1)%rows.length);
+$('reveal').onclick=()=>{$('answer').hidden=!$('answer').hidden;$('reveal').textContent=$('answer').hidden?'Show transcript':'Hide transcript'};
+choose(0);
+</script></html>

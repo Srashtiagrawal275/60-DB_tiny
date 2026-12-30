@@ -1,0 +1,125 @@
+"""Vendor icefall's Zipformer2 into src/models/zipformer2/ with minimal, logged patches.
+
+Source: third_party_reference/icefall_zipformer_2026-12-14/ (icefall commit 27e14b33,
+Apache-2.0, Xiaomi Corp. / Daniel Povey et al.).  The reference copy is read as text only.
+
+Patches (each asserted to apply exactly the expected number of times):
+  * remove `import k2`; Swoosh activations use the pure-PyTorch formulas that are already
+    in the reference (SwooshLFunction / SwooshRFunction / SwooshLForward / SwooshRForward),
+    and ActivationDropoutAndLinearFunction gets analytic derivatives
+    (d/dx swoosh_l = sigmoid(x-4) - 0.08, d/dx swoosh_r = sigmoid(x-1) - 0.08).
+  * replace `icefall.utils.torch_autocast` with a local equivalent.
+  * replace `encoder_interface.EncoderInterface` with nn.Module.
+  * drop the optional `fast_kernels` import hook and `lhotse.utils.fix_random_seed`.
+  * package-relative imports.
+No model math is changed.  Writes PATCHES.md next to the vendored files.
+Refuses to overwrite an existing vendored directory.
+"""
+import hashlib
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SRC = ROOT / "third_party_reference" / "icefall_zipformer_2026-12-14"
+DST = ROOT / "src" / "models" / "zipformer2"
+
+AUTOCAST = '''
+
+def torch_autocast(device_type: str = "cuda", **kwargs):
+    """Local stand-in for icefall.utils.torch_autocast (vendoring patch)."""
+    return torch.autocast(device_type=device_type, **kwargs)
+'''
+
+SWOOSH_DERIV = '''
+
+def _swoosh_l_forward_and_deriv(x: Tensor):
+    """Pure-torch replacement for k2 swoosh_l_forward_and_deriv (vendoring patch)."""
+    return SwooshLForward(x), torch.sigmoid(x - 4.0) - 0.08
+
+
+def _swoosh_r_forward_and_deriv(x: Tensor):
+    """Pure-torch replacement for k2 swoosh_r_forward_and_deriv (vendoring patch)."""
+    return SwooshRForward(x), torch.sigmoid(x - 1.0) - 0.08
+
+'''
+
+PATCHES = {
+    "scaling.py": [
+        ("import k2\n", "", 1),
+        ("from icefall.utils import torch_autocast\n", AUTOCAST, 1),
+        ("            return k2.swoosh_l_forward(x).to(x.dtype)\n",
+         "            return SwooshLForward(x)\n", 1),
+        ("            return k2.swoosh_l(x).to(x.dtype)\n",
+         "            return SwooshLFunction.apply(x)\n", 1),
+        ("            return k2.swoosh_r_forward(x).to(x.dtype)\n",
+         "            return SwooshRForward(x)\n", 1),
+        ("            return k2.swoosh_r(x).to(x.dtype)\n",
+         "            return SwooshRFunction.apply(x)\n", 1),
+        ('            "SwooshL": k2.swoosh_l_forward,\n', '            "SwooshL": SwooshLForward,\n', 1),
+        ('            "SwooshR": k2.swoosh_r_forward,\n', '            "SwooshR": SwooshRForward,\n', 1),
+        ('            "SwooshL": k2.swoosh_l_forward_and_deriv,\n',
+         '            "SwooshL": _swoosh_l_forward_and_deriv,\n', 1),
+        ('            "SwooshR": k2.swoosh_r_forward_and_deriv,\n',
+         '            "SwooshR": _swoosh_r_forward_and_deriv,\n', 1),
+        ("\nclass ActivationDropoutAndLinearFunction(", SWOOSH_DERIV + "\nclass ActivationDropoutAndLinearFunction(", 1),
+        ("try:\n    import sys as _sys\n\n    import fast_kernels as _fast_kernels\n\n"
+         "    _fast_kernels.install(_sys.modules[__name__])\nexcept ImportError:\n    pass\n",
+         "# (vendoring patch: optional fast_kernels hook removed)\n", 1),
+    ],
+    "zipformer.py": [
+        ("from encoder_interface import EncoderInterface\n",
+         "from torch.nn import Module as EncoderInterface  # vendoring patch\n", 1),
+        ("from scaling import (", "from .scaling import (", 3),
+        ("from icefall.utils import torch_autocast\n", "from .scaling import torch_autocast\n", 1),
+    ],
+    "subsampling.py": [
+        ("from scaling import (", "from .scaling import (", 1),
+    ],
+    "decoder.py": [
+        ("from scaling import Balancer", "from .scaling import Balancer", 1),
+    ],
+    "joiner.py": [
+        ("from scaling import ScaledLinear", "from .scaling import ScaledLinear", 1),
+    ],
+    "scaling_converter.py": [
+        ("from scaling import (", "from .scaling import (", 1),
+        ("from zipformer import (", "from .zipformer import (", 1),
+    ],
+    "optim.py": [
+        ("from lhotse.utils import fix_random_seed\n",
+         "def fix_random_seed(seed):  # vendoring patch (was lhotse.utils)\n"
+         "    random.seed(seed)\n    torch.manual_seed(seed)\n", 1),
+    ],
+}
+
+
+def main():
+    # Only regenerate a directory this script produced itself (it has PATCHES.md).
+    if DST.exists() and any(DST.iterdir()) and not (DST / "PATCHES.md").exists():
+        sys.exit(f"refusing to overwrite {DST}")
+    DST.mkdir(parents=True, exist_ok=True)
+    log = ["# Vendored Zipformer2 — patch log", "",
+           "Source: icefall commit 27e14b33ded8056fccd57c91aaf3d130c46e2ac0 (2026-06-05), "
+           "egs/librispeech/ASR/zipformer. License Apache-2.0 (see LICENSE).",
+           "Generated by scripts/vendor_zipformer2.py. No model math changed.", ""]
+    for name, reps in PATCHES.items():
+        text = (SRC / name).read_text(encoding="utf-8")
+        log.append(f"## {name}  (source sha256 {hashlib.sha256(text.encode()).hexdigest()[:16]})")
+        for old, new, n in reps:
+            c = text.count(old)
+            if c != n:
+                sys.exit(f"{name}: expected {n} of {old[:60]!r}, found {c}")
+            text = text.replace(old, new)
+            log.append(f"- replaced x{n}: `{old.strip()[:70]}`")
+        assert "k2." not in text.replace("k2-fsa", ""), name
+        (DST / name).write_text(text, encoding="utf-8")
+        log.append("")
+    (DST / "LICENSE").write_bytes((SRC / "LICENSE").read_bytes())
+    (DST / "__init__.py").write_text(
+        '"""Vendored icefall Zipformer2 (Apache-2.0). See PATCHES.md."""\n', encoding="utf-8")
+    (DST / "PATCHES.md").write_text("\n".join(log) + "\n", encoding="utf-8")
+    print("\n".join(log))
+
+
+if __name__ == "__main__":
+    main()

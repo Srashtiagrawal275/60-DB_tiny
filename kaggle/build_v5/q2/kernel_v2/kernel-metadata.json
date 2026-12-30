@@ -1,0 +1,15 @@
+{
+  "id": "srashtiagrawal0810/stt60db-v5-q2",
+  "title": "stt60db-v5-q2",
+  "code_file": "q2.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": false,
+  "dataset_sources": [
+    "srashtiagrawal0810/stt60db-v5-q2-inputs"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}
